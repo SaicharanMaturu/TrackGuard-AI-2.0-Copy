@@ -1,0 +1,9 @@
+[project]
+name = "trackguard-ai"
+version = "1.0.0"
+description = "Motion-Aware Multi-Object Tracking and Identity Preservation System"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
