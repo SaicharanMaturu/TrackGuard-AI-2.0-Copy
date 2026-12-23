@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Datasets & large downloaded evaluation artifacts (fetched via scripts/download_mot17.py)
+data/mot17/
+data/trackeval_outputs/
+third_party/TrackEval/
+
+# Model weights (auto-downloaded at build/runtime)
+models/*.onnx
+models/*.pt
+
+# Runtime job artifacts
+backend/storage/uploads/
+backend/storage/outputs/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
