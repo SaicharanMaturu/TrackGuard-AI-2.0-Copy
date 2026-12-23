@@ -1,0 +1,1 @@
+"""FastAPI tracking service package."""

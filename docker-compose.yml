@@ -1,0 +1,37 @@
+services:
+  tracker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: trackguard-tracker
+    restart: unless-stopped
+    environment:
+      - TRACKGUARD_MODEL_PATH=/app/models/yolox_nano.onnx
+      - TRACKGUARD_STORAGE_DIR=/app/backend/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: trackguard-frontend
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: trackguard-gateway
+    ports:
+      - "8080:80"
+    depends_on:
+      tracker:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    restart: unless-stopped

@@ -1,0 +1,1 @@
+This is intentionally not a valid video file for testing TrackGuard AI input validation.
