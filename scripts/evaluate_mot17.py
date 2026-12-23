@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from trackguard.config import CMCConfig, TrackerConfig
 from trackguard.eval.mot17 import (
@@ -12,8 +17,6 @@ from trackguard.eval.mot17 import (
     run_trackeval,
     run_tracker_on_sequence,
 )
-
-ROOT = Path(__file__).resolve().parent.parent
 SPLITS = {
     "tuning": ["MOT17-02-FRCNN", "MOT17-05-FRCNN"],
     "test": ["MOT17-04-FRCNN", "MOT17-11-FRCNN"],
