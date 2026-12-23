@@ -8,6 +8,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from trackguard.config import AssociationConfig
+from trackguard.tracker.appearance import compute_appearance_similarity_matrix
 from trackguard.tracker.geometry import (
     Detection,
     compute_iou_matrix,
@@ -48,6 +49,8 @@ def build_cost_matrix(
     tracks: list[Track],
     detections: list[Detection],
     config: AssociationConfig,
+    min_iou_override: float | None = None,
+    strict_iou_only: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Compute composite cost matrix and gating mask for tracks vs detections.
 
@@ -86,10 +89,11 @@ def build_cost_matrix(
 
     # Hard geometric gating:
     # A pairing is admissible only if scale is compatible AND either IoU meets the gate
-    # (within max center distance) or centers are very close (half-diagonal) for near-miss recovery.
+    # (within max center distance) or, when strict_iou_only is False, centers are very close.
+    min_iou = config.min_iou_gate if min_iou_override is None else min_iou_override
     scale_ok = scale_ratio_mat <= config.max_scale_ratio_gate
-    iou_ok = (iou_mat >= config.min_iou_gate) & (dist_mat <= config.max_center_dist_gate)
-    near_center_ok = dist_mat <= (0.5 * config.max_center_dist_gate)
+    iou_ok = (iou_mat >= min_iou) & (dist_mat <= config.max_center_dist_gate)
+    near_center_ok = False if strict_iou_only else (dist_mat <= (0.5 * config.max_center_dist_gate))
     cost_ok = raw_cost <= config.max_cost_gate
 
     valid_mask = scale_ok & (iou_ok | near_center_ok) & cost_ok
@@ -101,6 +105,8 @@ def associate_tracks_to_detections(
     tracks: list[Track],
     detections: list[Detection],
     config: AssociationConfig,
+    min_iou_override: float | None = None,
+    strict_iou_only: bool = False,
 ) -> AssociationResult:
     """Solve optimal one-to-one assignment with custom gating + Hungarian algorithm."""
     n = len(tracks)
@@ -114,7 +120,11 @@ def associate_tracks_to_detections(
         )
 
     gated_cost, _, iou_mat, dist_mat, scale_ratio_mat = build_cost_matrix(
-        tracks, detections, config
+        tracks,
+        detections,
+        config,
+        min_iou_override=min_iou_override,
+        strict_iou_only=strict_iou_only,
     )
 
     row_ind, col_ind = linear_sum_assignment(gated_cost)
@@ -147,6 +157,127 @@ def associate_tracks_to_detections(
         matches=matches,
         unmatched_track_indices=unmatched_tracks,
         unmatched_det_indices=unmatched_dets,
+        cost_matrix=gated_cost,
+        iou_matrix=iou_mat,
+        dist_matrix=dist_mat,
+    )
+
+
+def associate_lost_tracks(
+    tracks: list[Track],
+    detections: list[Detection],
+    config: AssociationConfig,
+    det_hists: list[np.ndarray | None] | None = None,
+) -> AssociationResult:
+    """Associate coasting/lost confirmed tracks using geometry + HSV appearance gating.
+
+    Pass A: Geometric assignment (`build_cost_matrix`) with appearance veto (`sim >= refuse_thresh`).
+    Pass B: Wide-radius re-ID for remaining tracks/dets where `sim >= accept_thresh` and
+            center distance <= growing body-height reach with tight height-ratio consistency.
+    """
+    n = len(tracks)
+    m = len(detections)
+    if n == 0 or m == 0:
+        return AssociationResult(
+            matches=[],
+            unmatched_track_indices=list(range(n)),
+            unmatched_det_indices=list(range(m)),
+        )
+
+    gated_cost, _, iou_mat, dist_mat, scale_ratio_mat = build_cost_matrix(
+        tracks, detections, config
+    )
+
+    sim_mat = np.ones((n, m), dtype=np.float64)
+    valid_sim = np.zeros((n, m), dtype=bool)
+    if config.enable_appearance and det_hists is not None:
+        t_hists = [t.appearance_hist for t in tracks]
+        sim_mat, valid_sim = compute_appearance_similarity_matrix(t_hists, det_hists)
+        veto = valid_sim & (sim_mat < config.appearance_refuse_thresh)
+        gated_cost = np.where(veto, INVALID_COST, gated_cost)
+
+    row_ind, col_ind = linear_sum_assignment(gated_cost)
+    matches: list[MatchRecord] = []
+    matched_tracks: set[int] = set()
+    matched_dets: set[int] = set()
+
+    for r, c in zip(row_ind.tolist(), col_ind.tolist()):
+        cost_val = float(gated_cost[r, c])
+        if cost_val >= INVALID_COST * 0.5 or cost_val > config.max_cost_gate:
+            continue
+        matches.append(
+            MatchRecord(
+                track_idx=r,
+                det_idx=c,
+                cost=cost_val,
+                iou=float(iou_mat[r, c]),
+                norm_center_dist=float(dist_mat[r, c]),
+                scale_ratio=float(scale_ratio_mat[r, c]),
+            )
+        )
+        matched_tracks.add(r)
+        matched_dets.add(c)
+
+    # Pass B: Wide-radius appearance rescue for lost targets beyond normal IoU/distance gates
+    rem_t = [i for i in range(n) if i not in matched_tracks]
+    rem_d = [j for j in range(m) if j not in matched_dets]
+    if config.enable_appearance and det_hists is not None and rem_t and rem_d:
+        t_boxes = np.stack([tracks[i].predicted_cxcywh for i in rem_t], axis=0)
+        d_boxes = np.stack([detections[j].bbox_cxcywh for j in rem_d], axis=0)
+        t_h = np.maximum(t_boxes[:, 3], 4.0)
+        d_h = np.maximum(d_boxes[:, 3], 4.0)
+
+        gap = t_boxes[:, None, :2] - d_boxes[None, :, :2]
+        dist_h = np.linalg.norm(gap, axis=2) / t_h[:, None]
+        h_ratio = np.maximum(t_h[:, None] / d_h[None, :], d_h[None, :] / t_h[:, None])
+        reach = np.array(
+            [
+                min(
+                    0.5 + 0.5 * max(tracks[i].lost_seconds, tracks[i].time_since_update / 30.0),
+                    config.appearance_max_reid_dist_heights,
+                )
+                for i in rem_t
+            ],
+            dtype=np.float64,
+        )
+
+        sub_sim = sim_mat[np.ix_(rem_t, rem_d)]
+        sub_valid = valid_sim[np.ix_(rem_t, rem_d)]
+        allowed = (
+            sub_valid
+            & (sub_sim >= config.appearance_accept_thresh)
+            & (dist_h <= reach[:, None])
+            & (h_ratio <= config.appearance_max_scale_ratio)
+        )
+        if np.any(allowed):
+            far_cost = np.where(
+                allowed,
+                (1.0 - sub_sim) + 0.05 * (dist_h / np.maximum(reach[:, None], 1e-3)),
+                INVALID_COST,
+            )
+            r_far, c_far = linear_sum_assignment(far_cost)
+            for rr, cc in zip(r_far.tolist(), c_far.tolist()):
+                if far_cost[rr, cc] >= INVALID_COST * 0.5:
+                    continue
+                ti = rem_t[rr]
+                dj = rem_d[cc]
+                matches.append(
+                    MatchRecord(
+                        track_idx=ti,
+                        det_idx=dj,
+                        cost=float(far_cost[rr, cc]),
+                        iou=float(iou_mat[ti, dj]),
+                        norm_center_dist=float(dist_mat[ti, dj]),
+                        scale_ratio=float(scale_ratio_mat[ti, dj]),
+                    )
+                )
+                matched_tracks.add(ti)
+                matched_dets.add(dj)
+
+    return AssociationResult(
+        matches=matches,
+        unmatched_track_indices=[i for i in range(n) if i not in matched_tracks],
+        unmatched_det_indices=[j for j in range(m) if j not in matched_dets],
         cost_matrix=gated_cost,
         iou_matrix=iou_mat,
         dist_matrix=dist_mat,

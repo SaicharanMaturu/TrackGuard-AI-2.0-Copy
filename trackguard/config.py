@@ -40,6 +40,26 @@ class AssociationConfig:
     # Association gates & weights
     min_det_confidence: float = 0.50
 
+    # Optional second-pass matching over low-confidence detections (disabled by default)
+    enable_low_conf_pass: bool = False
+    low_det_confidence: float = 0.15
+    low_pass_min_iou: float = 0.25
+
+    # Optional recency/coasting guard for Stage 3b low-confidence updates (disabled by default)
+    enable_low_conf_guard: bool = False
+    low_pass_max_consecutive: int = 2
+    low_pass_max_age_since_high: int = 5
+
+    # TrackGuard 2.0 clothing-colour appearance re-ID for lost/coasting confirmed tracks (disabled by default)
+    enable_appearance: bool = False
+    split_active_confirmed: bool = False
+    appearance_v_weight: float = 0.15
+    appearance_ema_alpha: float = 0.10
+    appearance_refuse_thresh: float = 0.75
+    appearance_accept_thresh: float = 0.85
+    appearance_max_reid_dist_heights: float = 2.0
+    appearance_max_scale_ratio: float = 1.35
+
 
 @dataclass(frozen=True)
 class LifecycleConfig:
@@ -48,6 +68,9 @@ class LifecycleConfig:
     min_hits_to_confirm: int = 2
     max_age: int = 30            # Frames to retain an unmatched confirmed track (~1s at 30fps)
     tentative_max_age: int = 3   # Unconfirmed tentative tracks deleted quickly if missed
+    # TrackGuard 2.0 lifecycle options (disabled / None by default for 1.0 parity)
+    freeze_size_on_miss: bool = False
+    max_lost_seconds: float | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +106,11 @@ class CMCConfig:
     # Downscale width for fast CPU optical flow (0 = native resolution)
     process_width: int = 640
 
+    # TrackGuard 2.0 fast CMC options (disabled by default for 1.0 parity)
+    fast_mode: bool = False
+    skip_bwd_inlier_ratio: float = 0.70
+    skip_bwd_residual_px: float = 1.5
+
 
 @dataclass(frozen=True)
 class TrackerConfig:
@@ -97,3 +125,24 @@ class TrackerConfig:
     @property
     def mode_name(self) -> str:
         return "improved_cmc" if self.cmc.enabled else "baseline"
+
+    @classmethod
+    def v2(cls) -> "TrackerConfig":
+        """Frozen TrackGuard AI 2.0 preset (fast CMC + freeze_size + 4s retention + HSV appearance)."""
+        return cls(
+            association=AssociationConfig(
+                enable_appearance=True,
+                appearance_v_weight=0.10,
+                appearance_refuse_thresh=0.75,
+                appearance_accept_thresh=0.85,
+            ),
+            lifecycle=LifecycleConfig(
+                freeze_size_on_miss=True,
+                max_lost_seconds=4.0,
+            ),
+            cmc=CMCConfig(
+                enabled=True,
+                fast_mode=True,
+            ),
+            version="2.0.0",
+        )

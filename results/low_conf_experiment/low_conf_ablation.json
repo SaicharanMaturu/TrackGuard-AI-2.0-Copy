@@ -1,0 +1,1406 @@
+{
+  "sequences": [
+    "MOT17-05-FRCNN",
+    "MOT17-09-FRCNN",
+    "MOT17-10-FRCNN"
+  ],
+  "low_pass_min_iou": 0.25,
+  "hardware": {
+    "os": "Windows 11",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python": "3.12.5",
+    "cpu_count": 16
+  },
+  "baseline_nocmc_suite": {
+    "metrics": {
+      "TrackGuard_nocmc_baseline": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 33.03,
+          "IDF1": 37.34,
+          "MOTA": 46.6,
+          "IDSW": 68,
+          "Frag": 97,
+          "CLR_FP": 99,
+          "CLR_FN": 3527,
+          "IDs": 51,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 45.53,
+          "IDF1": 50.35,
+          "MOTA": 54.05,
+          "IDSW": 19,
+          "Frag": 40,
+          "CLR_FP": 10,
+          "CLR_FN": 2418,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 37.33,
+          "IDF1": 42.7,
+          "MOTA": 51.23,
+          "IDSW": 198,
+          "Frag": 286,
+          "CLR_FP": 647,
+          "CLR_FN": 5417,
+          "IDs": 81,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 38.18,
+          "IDF1": 42.89,
+          "MOTA": 50.55,
+          "IDSW": 285,
+          "Frag": 423,
+          "CLR_FP": 756,
+          "CLR_FN": 11362,
+          "IDs": 156,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_nocmc_low_0.15": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 34.51,
+          "IDF1": 40.21,
+          "MOTA": 47.36,
+          "IDSW": 69,
+          "Frag": 92,
+          "CLR_FP": 112,
+          "CLR_FN": 3460,
+          "IDs": 54,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.02,
+          "IDF1": 50.04,
+          "MOTA": 54.84,
+          "IDSW": 15,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2377,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 37.64,
+          "IDF1": 43.86,
+          "MOTA": 51.04,
+          "IDSW": 197,
+          "Frag": 310,
+          "CLR_FP": 762,
+          "CLR_FN": 5327,
+          "IDs": 80,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 38.81,
+          "IDF1": 44.18,
+          "MOTA": 50.83,
+          "IDSW": 281,
+          "Frag": 440,
+          "CLR_FP": 887,
+          "CLR_FN": 11164,
+          "IDs": 158,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_nocmc_low_0.20": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 34.23,
+          "IDF1": 39.61,
+          "MOTA": 47.2,
+          "IDSW": 70,
+          "Frag": 93,
+          "CLR_FP": 107,
+          "CLR_FN": 3475,
+          "IDs": 54,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.18,
+          "IDF1": 51.08,
+          "MOTA": 54.59,
+          "IDSW": 16,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2389,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 37.25,
+          "IDF1": 43.51,
+          "MOTA": 51.0,
+          "IDSW": 196,
+          "Frag": 309,
+          "CLR_FP": 753,
+          "CLR_FN": 5342,
+          "IDs": 81,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 38.59,
+          "IDF1": 44.06,
+          "MOTA": 50.72,
+          "IDSW": 282,
+          "Frag": 440,
+          "CLR_FP": 873,
+          "CLR_FN": 11206,
+          "IDs": 159,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_nocmc_low_0.25": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 34.02,
+          "IDF1": 39.0,
+          "MOTA": 47.1,
+          "IDSW": 71,
+          "Frag": 94,
+          "CLR_FP": 103,
+          "CLR_FN": 3485,
+          "IDs": 54,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.15,
+          "IDF1": 51.05,
+          "MOTA": 54.54,
+          "IDSW": 16,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2392,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 37.99,
+          "IDF1": 43.71,
+          "MOTA": 51.0,
+          "IDSW": 195,
+          "Frag": 302,
+          "CLR_FP": 730,
+          "CLR_FN": 5366,
+          "IDs": 87,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 38.9,
+          "IDF1": 44.0,
+          "MOTA": 50.68,
+          "IDSW": 282,
+          "Frag": 434,
+          "CLR_FP": 846,
+          "CLR_FN": 11243,
+          "IDs": 165,
+          "GT_IDs": 216
+        }
+      }
+    },
+    "runtime": {
+      "TrackGuard_nocmc_baseline": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_baseline",
+          "frames": 837,
+          "total_time_sec": 2.677,
+          "tracker_only_time_sec": 2.157,
+          "total_fps": 312.71,
+          "tracker_only_fps": 388.04,
+          "peak_python_mem_mb": 4.82,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_baseline\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_baseline",
+          "frames": 525,
+          "total_time_sec": 2.514,
+          "tracker_only_time_sec": 1.53,
+          "total_fps": 208.8,
+          "tracker_only_fps": 343.15,
+          "peak_python_mem_mb": 5.37,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_baseline\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_baseline",
+          "frames": 654,
+          "total_time_sec": 5.89,
+          "tracker_only_time_sec": 4.231,
+          "total_fps": 111.04,
+          "tracker_only_fps": 154.59,
+          "peak_python_mem_mb": 9.49,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_baseline\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_nocmc_low_0.15": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.15",
+          "frames": 837,
+          "total_time_sec": 2.777,
+          "tracker_only_time_sec": 2.249,
+          "total_fps": 301.4,
+          "tracker_only_fps": 372.23,
+          "peak_python_mem_mb": 4.84,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.15\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 152,
+            "matched": 81,
+            "rejected": 71,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.15",
+          "frames": 525,
+          "total_time_sec": 2.481,
+          "tracker_only_time_sec": 1.528,
+          "total_fps": 211.61,
+          "tracker_only_fps": 343.52,
+          "peak_python_mem_mb": 5.25,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.15\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 61,
+            "matched": 42,
+            "rejected": 19,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.15",
+          "frames": 654,
+          "total_time_sec": 5.805,
+          "tracker_only_time_sec": 4.257,
+          "total_fps": 112.67,
+          "tracker_only_fps": 153.63,
+          "peak_python_mem_mb": 9.63,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.15\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 543,
+            "matched": 210,
+            "rejected": 333,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_nocmc_low_0.20": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.20",
+          "frames": 837,
+          "total_time_sec": 2.773,
+          "tracker_only_time_sec": 2.256,
+          "total_fps": 301.87,
+          "tracker_only_fps": 371.02,
+          "peak_python_mem_mb": 4.79,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.20\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 113,
+            "matched": 63,
+            "rejected": 50,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.20",
+          "frames": 525,
+          "total_time_sec": 2.596,
+          "tracker_only_time_sec": 1.584,
+          "total_fps": 202.26,
+          "tracker_only_fps": 331.37,
+          "peak_python_mem_mb": 5.25,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.20\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 48,
+            "matched": 32,
+            "rejected": 16,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.20",
+          "frames": 654,
+          "total_time_sec": 5.794,
+          "tracker_only_time_sec": 4.243,
+          "total_fps": 112.87,
+          "tracker_only_fps": 154.14,
+          "peak_python_mem_mb": 9.61,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.20\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 446,
+            "matched": 183,
+            "rejected": 263,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_nocmc_low_0.25": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.25",
+          "frames": 837,
+          "total_time_sec": 2.619,
+          "tracker_only_time_sec": 2.12,
+          "total_fps": 319.6,
+          "tracker_only_fps": 394.89,
+          "peak_python_mem_mb": 4.73,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.25\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 87,
+            "matched": 50,
+            "rejected": 37,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.25",
+          "frames": 525,
+          "total_time_sec": 2.519,
+          "tracker_only_time_sec": 1.548,
+          "total_fps": 208.38,
+          "tracker_only_fps": 339.14,
+          "peak_python_mem_mb": 5.24,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.25\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 43,
+            "matched": 29,
+            "rejected": 14,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_nocmc_low_0.25",
+          "frames": 654,
+          "total_time_sec": 5.803,
+          "tracker_only_time_sec": 4.245,
+          "total_fps": 112.7,
+          "tracker_only_fps": 154.05,
+          "peak_python_mem_mb": 9.59,
+          "cmc_frames": 0,
+          "cmc_fallbacks": 0,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_nocmc_low_0.25\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 354,
+            "matched": 141,
+            "rejected": 213,
+            "created_tracks": 0
+          }
+        }
+      }
+    },
+    "configs": {
+      "TrackGuard_nocmc_baseline": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": false,
+          "low_det_confidence": 0.15,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": false,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_nocmc_low_0.15": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.15,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": false,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_nocmc_low_0.20": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.2,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": false,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_nocmc_low_0.25": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.25,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": false,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      }
+    }
+  },
+  "cmc_suite": {
+    "metrics": {
+      "TrackGuard_cmc_baseline": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 35.44,
+          "IDF1": 41.18,
+          "MOTA": 46.96,
+          "IDSW": 63,
+          "Frag": 97,
+          "CLR_FP": 90,
+          "CLR_FN": 3516,
+          "IDs": 51,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 45.53,
+          "IDF1": 50.35,
+          "MOTA": 54.05,
+          "IDSW": 19,
+          "Frag": 40,
+          "CLR_FP": 10,
+          "CLR_FN": 2418,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 38.32,
+          "IDF1": 43.38,
+          "MOTA": 51.95,
+          "IDSW": 166,
+          "Frag": 307,
+          "CLR_FP": 617,
+          "CLR_FN": 5386,
+          "IDs": 79,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 39.3,
+          "IDF1": 44.25,
+          "MOTA": 51.02,
+          "IDSW": 248,
+          "Frag": 444,
+          "CLR_FP": 717,
+          "CLR_FN": 11320,
+          "IDs": 154,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_cmc_low_0.15": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 36.42,
+          "IDF1": 42.65,
+          "MOTA": 48.04,
+          "IDSW": 53,
+          "Frag": 94,
+          "CLR_FP": 99,
+          "CLR_FN": 3442,
+          "IDs": 52,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.02,
+          "IDF1": 50.04,
+          "MOTA": 54.84,
+          "IDSW": 15,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2377,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 38.47,
+          "IDF1": 43.19,
+          "MOTA": 51.2,
+          "IDSW": 182,
+          "Frag": 318,
+          "CLR_FP": 761,
+          "CLR_FN": 5322,
+          "IDs": 78,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 39.72,
+          "IDF1": 44.47,
+          "MOTA": 51.1,
+          "IDSW": 250,
+          "Frag": 450,
+          "CLR_FP": 873,
+          "CLR_FN": 11141,
+          "IDs": 154,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_cmc_low_0.20": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 36.35,
+          "IDF1": 42.59,
+          "MOTA": 47.69,
+          "IDSW": 55,
+          "Frag": 92,
+          "CLR_FP": 98,
+          "CLR_FN": 3465,
+          "IDs": 54,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.18,
+          "IDF1": 51.08,
+          "MOTA": 54.59,
+          "IDSW": 16,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2389,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 38.73,
+          "IDF1": 43.52,
+          "MOTA": 51.38,
+          "IDSW": 182,
+          "Frag": 322,
+          "CLR_FP": 729,
+          "CLR_FN": 5331,
+          "IDs": 80,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 39.88,
+          "IDF1": 44.85,
+          "MOTA": 51.05,
+          "IDSW": 253,
+          "Frag": 452,
+          "CLR_FP": 840,
+          "CLR_FN": 11185,
+          "IDs": 158,
+          "GT_IDs": 216
+        }
+      },
+      "TrackGuard_cmc_low_0.25": {
+        "MOT17-05-FRCNN": {
+          "HOTA": 35.94,
+          "IDF1": 41.79,
+          "MOTA": 47.36,
+          "IDSW": 65,
+          "Frag": 92,
+          "CLR_FP": 99,
+          "CLR_FN": 3477,
+          "IDs": 53,
+          "GT_IDs": 133
+        },
+        "MOT17-09-FRCNN": {
+          "HOTA": 46.15,
+          "IDF1": 51.05,
+          "MOTA": 54.54,
+          "IDSW": 16,
+          "Frag": 38,
+          "CLR_FP": 13,
+          "CLR_FN": 2392,
+          "IDs": 24,
+          "GT_IDs": 26
+        },
+        "MOT17-10-FRCNN": {
+          "HOTA": 37.64,
+          "IDF1": 42.34,
+          "MOTA": 51.4,
+          "IDSW": 183,
+          "Frag": 318,
+          "CLR_FP": 709,
+          "CLR_FN": 5348,
+          "IDs": 81,
+          "GT_IDs": 57
+        },
+        "COMBINED_SEQ": {
+          "HOTA": 39.22,
+          "IDF1": 44.01,
+          "MOTA": 50.95,
+          "IDSW": 264,
+          "Frag": 448,
+          "CLR_FP": 821,
+          "CLR_FN": 11217,
+          "IDs": 158,
+          "GT_IDs": 216
+        }
+      }
+    },
+    "runtime": {
+      "TrackGuard_cmc_baseline": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_cmc_baseline",
+          "frames": 837,
+          "total_time_sec": 12.296,
+          "tracker_only_time_sec": 11.745,
+          "total_fps": 68.07,
+          "tracker_only_fps": 71.26,
+          "peak_python_mem_mb": 5.6,
+          "cmc_frames": 837,
+          "cmc_fallbacks": 94,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_baseline\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_cmc_baseline",
+          "frames": 525,
+          "total_time_sec": 7.534,
+          "tracker_only_time_sec": 6.55,
+          "total_fps": 69.69,
+          "tracker_only_fps": 80.16,
+          "peak_python_mem_mb": 5.84,
+          "cmc_frames": 525,
+          "cmc_fallbacks": 523,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_baseline\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_cmc_baseline",
+          "frames": 654,
+          "total_time_sec": 13.2,
+          "tracker_only_time_sec": 11.701,
+          "total_fps": 49.54,
+          "tracker_only_fps": 55.89,
+          "peak_python_mem_mb": 10.24,
+          "cmc_frames": 654,
+          "cmc_fallbacks": 1,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_baseline\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 0,
+            "matched": 0,
+            "rejected": 0,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_cmc_low_0.15": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.15",
+          "frames": 837,
+          "total_time_sec": 12.658,
+          "tracker_only_time_sec": 11.941,
+          "total_fps": 66.13,
+          "tracker_only_fps": 70.09,
+          "peak_python_mem_mb": 5.66,
+          "cmc_frames": 837,
+          "cmc_fallbacks": 94,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.15\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 152,
+            "matched": 85,
+            "rejected": 67,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.15",
+          "frames": 525,
+          "total_time_sec": 7.393,
+          "tracker_only_time_sec": 6.409,
+          "total_fps": 71.01,
+          "tracker_only_fps": 81.91,
+          "peak_python_mem_mb": 5.73,
+          "cmc_frames": 525,
+          "cmc_fallbacks": 523,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.15\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 61,
+            "matched": 42,
+            "rejected": 19,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.15",
+          "frames": 654,
+          "total_time_sec": 13.409,
+          "tracker_only_time_sec": 11.899,
+          "total_fps": 48.77,
+          "tracker_only_fps": 54.96,
+          "peak_python_mem_mb": 10.38,
+          "cmc_frames": 654,
+          "cmc_fallbacks": 1,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.15\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 543,
+            "matched": 211,
+            "rejected": 332,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_cmc_low_0.20": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.20",
+          "frames": 837,
+          "total_time_sec": 12.147,
+          "tracker_only_time_sec": 11.586,
+          "total_fps": 68.91,
+          "tracker_only_fps": 72.24,
+          "peak_python_mem_mb": 5.64,
+          "cmc_frames": 837,
+          "cmc_fallbacks": 94,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.20\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 113,
+            "matched": 63,
+            "rejected": 50,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.20",
+          "frames": 525,
+          "total_time_sec": 7.162,
+          "tracker_only_time_sec": 6.177,
+          "total_fps": 73.3,
+          "tracker_only_fps": 84.99,
+          "peak_python_mem_mb": 5.73,
+          "cmc_frames": 525,
+          "cmc_fallbacks": 523,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.20\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 48,
+            "matched": 32,
+            "rejected": 16,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.20",
+          "frames": 654,
+          "total_time_sec": 13.183,
+          "tracker_only_time_sec": 11.666,
+          "total_fps": 49.61,
+          "tracker_only_fps": 56.06,
+          "peak_python_mem_mb": 10.35,
+          "cmc_frames": 654,
+          "cmc_fallbacks": 1,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.20\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 446,
+            "matched": 171,
+            "rejected": 275,
+            "created_tracks": 0
+          }
+        }
+      },
+      "TrackGuard_cmc_low_0.25": {
+        "MOT17-05-FRCNN": {
+          "sequence": "MOT17-05-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.25",
+          "frames": 837,
+          "total_time_sec": 12.343,
+          "tracker_only_time_sec": 11.761,
+          "total_fps": 67.81,
+          "tracker_only_fps": 71.17,
+          "peak_python_mem_mb": 5.63,
+          "cmc_frames": 837,
+          "cmc_fallbacks": 94,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.25\\data\\MOT17-05-FRCNN.txt",
+          "coord_scale": [
+            1.0,
+            1.0
+          ],
+          "low_conf_stats": {
+            "candidates": 87,
+            "matched": 50,
+            "rejected": 37,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-09-FRCNN": {
+          "sequence": "MOT17-09-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.25",
+          "frames": 525,
+          "total_time_sec": 6.829,
+          "tracker_only_time_sec": 5.852,
+          "total_fps": 76.88,
+          "tracker_only_fps": 89.71,
+          "peak_python_mem_mb": 5.73,
+          "cmc_frames": 525,
+          "cmc_fallbacks": 523,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.25\\data\\MOT17-09-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 43,
+            "matched": 29,
+            "rejected": 14,
+            "created_tracks": 0
+          }
+        },
+        "MOT17-10-FRCNN": {
+          "sequence": "MOT17-10-FRCNN",
+          "tracker_name": "TrackGuard_cmc_low_0.25",
+          "frames": 654,
+          "total_time_sec": 13.005,
+          "tracker_only_time_sec": 11.499,
+          "total_fps": 50.29,
+          "tracker_only_fps": 56.87,
+          "peak_python_mem_mb": 10.33,
+          "cmc_frames": 654,
+          "cmc_fallbacks": 1,
+          "output_file": "D:\\Documents\\Trackguard AI\\results\\low_conf_experiment\\trackeval\\trackers\\TrackGuard_cmc_low_0.25\\data\\MOT17-10-FRCNN.txt",
+          "coord_scale": [
+            2.0,
+            2.0
+          ],
+          "low_conf_stats": {
+            "candidates": 354,
+            "matched": 133,
+            "rejected": 221,
+            "created_tracks": 0
+          }
+        }
+      }
+    },
+    "configs": {
+      "TrackGuard_cmc_baseline": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": false,
+          "low_det_confidence": 0.15,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": true,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_cmc_low_0.15": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.15,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": true,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_cmc_low_0.20": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.2,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": true,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      },
+      "TrackGuard_cmc_low_0.25": {
+        "kalman": {
+          "std_weight_position": 0.05,
+          "std_weight_velocity": 0.00625,
+          "std_weight_meas": 0.05,
+          "min_position_std": 1.0,
+          "min_velocity_std": 0.25,
+          "min_meas_std": 1.0
+        },
+        "association": {
+          "iou_weight": 0.65,
+          "center_dist_weight": 0.25,
+          "scale_weight": 0.1,
+          "min_iou_gate": 0.15,
+          "max_center_dist_gate": 1.25,
+          "max_scale_ratio_gate": 2.5,
+          "max_cost_gate": 0.85,
+          "confirmed_first": true,
+          "min_det_confidence": 0.5,
+          "enable_low_conf_pass": true,
+          "low_det_confidence": 0.25,
+          "low_pass_min_iou": 0.25
+        },
+        "lifecycle": {
+          "min_hits_to_confirm": 2,
+          "max_age": 30,
+          "tentative_max_age": 3
+        },
+        "cmc": {
+          "enabled": true,
+          "max_corners": 300,
+          "quality_level": 0.01,
+          "min_distance": 12,
+          "block_size": 7,
+          "fg_mask_margin": 6,
+          "lk_win_size": [
+            21,
+            21
+          ],
+          "lk_max_level": 3,
+          "fb_error_threshold": 2.5,
+          "ransac_reproj_threshold": 3.0,
+          "min_tracked_points": 12,
+          "min_inliers": 8,
+          "min_inlier_ratio": 0.45,
+          "max_translation_ratio": 0.2,
+          "min_scale": 0.85,
+          "max_scale": 1.15,
+          "max_rotation_deg": 8.0,
+          "max_median_residual_px": 4.0,
+          "static_deadband_px": 0.4,
+          "process_width": 640
+        },
+        "version": "1.0.0"
+      }
+    }
+  }
+}

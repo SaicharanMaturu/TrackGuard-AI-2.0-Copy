@@ -146,6 +146,7 @@ def run_tracker_on_sequence(
             dt=1.0,
             coord_scale=coord_scale,
             record_diagnostics=record_diagnostics or config.cmc.enabled,
+            frame_dt_sec=1.0 / max(meta.fps, 1.0),
         )
         tracker_time += time.perf_counter() - t0
 

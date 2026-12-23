@@ -238,6 +238,7 @@ def process_video(
                 frame=frame,
                 dt=1.0,
                 record_diagnostics=use_cmc,
+                frame_dt_sec=1.0 / max(meta.fps, 1.0),
             )
             if use_cmc and tracker.frame_diagnostics:
                 if tracker.frame_diagnostics[-1].cmc_info.get("used_fallback"):

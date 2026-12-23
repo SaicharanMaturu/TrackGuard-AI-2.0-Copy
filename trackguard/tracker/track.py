@@ -8,6 +8,7 @@ from enum import Enum
 import numpy as np
 
 from trackguard.config import LifecycleConfig
+from trackguard.tracker.appearance import blend_appearance
 from trackguard.tracker.geometry import Detection, cxcywh_to_tlwh
 from trackguard.tracker.kalman import BoxKalmanFilter
 
@@ -43,6 +44,9 @@ class Track:
     hits: int = 1
     age: int = 1
     time_since_update: int = 0
+    lost_seconds: float = 0.0
+    consecutive_low_conf_updates: int = 0
+    appearance_hist: np.ndarray | None = None
     state: TrackState = TrackState.TENTATIVE
     confirmed_at_frame: int | None = None
     history: list[TrackHistoryPoint] = field(default_factory=list)
@@ -67,11 +71,19 @@ class Track:
     def is_deleted(self) -> bool:
         return self.state == TrackState.DELETED
 
-    def predict(self, kf: BoxKalmanFilter, dt: float = 1.0) -> None:
+    def predict(
+        self,
+        kf: BoxKalmanFilter,
+        dt: float = 1.0,
+        frame_dt_sec: float | None = None,
+    ) -> None:
         """Advance Kalman state by dt frames."""
         self.mean, self.cov = kf.predict(self.mean, self.cov, dt=dt)
         self.age += 1
         self.time_since_update += 1
+        self.lost_seconds += (
+            float(frame_dt_sec) if frame_dt_sec is not None else (float(dt) / 30.0)
+        )
         self._last_predicted_cxcywh = self.mean[:4].copy()
 
     def apply_camera_motion(self, affine_2x3: np.ndarray) -> None:
@@ -113,11 +125,25 @@ class Track:
         detection: Detection,
         frame_idx: int,
         lifecycle_cfg: LifecycleConfig,
+        is_low_conf: bool = False,
+        reset_time_since_update: bool = True,
+        det_hist: np.ndarray | None = None,
+        appearance_ema_alpha: float = 0.10,
     ) -> None:
         """Update track state with matched detection and record history."""
         self.mean, self.cov = kf.update(self.mean, self.cov, detection.bbox_cxcywh)
         self.hits += 1
-        self.time_since_update = 0
+        if reset_time_since_update:
+            self.time_since_update = 0
+            self.lost_seconds = 0.0
+        if is_low_conf:
+            self.consecutive_low_conf_updates += 1
+        else:
+            self.consecutive_low_conf_updates = 0
+        if det_hist is not None and not is_low_conf:
+            self.appearance_hist = blend_appearance(
+                self.appearance_hist, det_hist, alpha=appearance_ema_alpha
+            )
         self.last_frame = frame_idx
         self.confidence = float(detection.confidence)
 
@@ -142,9 +168,18 @@ class Track:
 
     def mark_missed(self, lifecycle_cfg: LifecycleConfig) -> None:
         """Handle missed detection and age out expired tracks."""
+        if lifecycle_cfg.freeze_size_on_miss:
+            self.mean[6] = 0.0
+            self.mean[7] = 0.0
         if self.state == TrackState.TENTATIVE:
             if self.time_since_update > lifecycle_cfg.tentative_max_age:
                 self.state = TrackState.DELETED
         elif self.state == TrackState.CONFIRMED:
-            if self.time_since_update > lifecycle_cfg.max_age:
+            if (
+                lifecycle_cfg.max_lost_seconds is not None
+                and lifecycle_cfg.max_lost_seconds > 0.0
+            ):
+                if self.lost_seconds > lifecycle_cfg.max_lost_seconds + 1e-6:
+                    self.state = TrackState.DELETED
+            elif self.time_since_update > lifecycle_cfg.max_age:
                 self.state = TrackState.DELETED

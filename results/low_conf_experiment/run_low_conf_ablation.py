@@ -1,0 +1,187 @@
+"""Controlled second-pass low-confidence association experiments on MOT17-05, 09, 10."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from trackguard.config import AssociationConfig, CMCConfig, TrackerConfig
+from trackguard.eval.mot17 import (
+    DEFAULT_LABELS_DIR,
+    DEFAULT_TRACKEVAL_DIR,
+    get_hardware_summary,
+    load_sequence_meta,
+    run_tracker_on_sequence,
+)
+from trackguard.tracker.cmc import CameraMotionEstimator
+
+DEV_SEQUENCES = ["MOT17-05-FRCNN", "MOT17-09-FRCNN", "MOT17-10-FRCNN"]
+OUT_DIR = Path(__file__).resolve().parent
+TRACKEVAL_OUT = OUT_DIR / "trackeval"
+
+THRESHOLDS = [
+    ("baseline", False, None),
+    ("low_0.15", True, 0.15),
+    ("low_0.20", True, 0.20),
+    ("low_0.25", True, 0.25),
+]
+LOW_PASS_MIN_IOU = 0.25
+
+
+def _run_trackeval_full(sequences: list[str], tracker_names: list[str]) -> dict[str, dict[str, dict]]:
+    """Run official TrackEval and extract HOTA, IDF1, MOTA, IDSW, Frag, CLR_FP, CLR_FN, IDs."""
+    for attr, alias in [("float", float), ("int", int), ("bool", bool)]:
+        if not hasattr(np, attr):
+            setattr(np, attr, alias)
+    if str(DEFAULT_TRACKEVAL_DIR) not in sys.path:
+        sys.path.insert(0, str(DEFAULT_TRACKEVAL_DIR))
+    import trackeval  # type: ignore
+
+    seq_info = {seq: load_sequence_meta(seq).length for seq in sequences}
+
+    eval_cfg = trackeval.Evaluator.get_default_eval_config()
+    eval_cfg["PRINT_RESULTS"] = False
+    eval_cfg["PRINT_CONFIG"] = False
+    eval_cfg["TIME_PROGRESS"] = False
+    eval_cfg["DISPLAY_LESS_PROGRESS"] = True
+    eval_cfg["OUTPUT_SUMMARY"] = True
+    eval_cfg["OUTPUT_DETAILED"] = False
+    eval_cfg["PLOT_CURVES"] = False
+
+    ds_cfg = trackeval.datasets.MotChallenge2DBox.get_default_dataset_config()
+    ds_cfg["GT_FOLDER"] = str(DEFAULT_LABELS_DIR)
+    ds_cfg["TRACKERS_FOLDER"] = str(TRACKEVAL_OUT / "trackers")
+    ds_cfg["OUTPUT_FOLDER"] = str(TRACKEVAL_OUT / "results")
+    ds_cfg["TRACKERS_TO_EVAL"] = tracker_names
+    ds_cfg["CLASSES_TO_EVAL"] = ["pedestrian"]
+    ds_cfg["BENCHMARK"] = "MOT17"
+    ds_cfg["SPLIT_TO_EVAL"] = "train"
+    ds_cfg["SKIP_SPLIT_FOL"] = True
+    ds_cfg["PRINT_CONFIG"] = False
+    ds_cfg["SEQ_INFO"] = seq_info
+
+    evaluator = trackeval.Evaluator(eval_cfg)
+    dataset_list = [trackeval.datasets.MotChallenge2DBox(ds_cfg)]
+    metrics_list = [
+        trackeval.metrics.HOTA({"METRICS": ["HOTA"], "PRINT_CONFIG": False}),
+        trackeval.metrics.CLEAR({"METRICS": ["CLEAR"], "THRESHOLD": 0.5, "PRINT_CONFIG": False}),
+        trackeval.metrics.Identity({"METRICS": ["Identity"], "THRESHOLD": 0.5, "PRINT_CONFIG": False}),
+    ]
+    raw_res, _ = evaluator.evaluate(dataset_list, metrics_list)
+
+    parsed: dict[str, dict[str, dict]] = {}
+    for t_name in tracker_names:
+        parsed[t_name] = {}
+        for seq in list(sequences) + ["COMBINED_SEQ"]:
+            cls_res = raw_res["MotChallenge2DBox"][t_name][seq]["pedestrian"]
+            clr = cls_res["CLEAR"]
+            ident = cls_res["Identity"]
+            cnt = cls_res["Count"]
+            parsed[t_name][seq] = {
+                "HOTA": round(float(np.mean(cls_res["HOTA"]["HOTA"])) * 100.0, 2),
+                "IDF1": round(float(ident["IDF1"]) * 100.0, 2),
+                "MOTA": round(float(clr["MOTA"]) * 100.0, 2),
+                "IDSW": int(clr["IDSW"]),
+                "Frag": int(clr["Frag"]),
+                "CLR_FP": int(clr["CLR_FP"]),
+                "CLR_FN": int(clr["CLR_FN"]),
+                "IDs": int(cnt["IDs"]),
+                "GT_IDs": int(cnt["GT_IDs"]),
+            }
+    return parsed
+
+
+def run_suite(use_cmc: bool) -> dict:
+    cmc_tag = "cmc" if use_cmc else "nocmc"
+    tracker_names: list[str] = []
+    runtime_data: dict[str, dict[str, dict]] = {}
+    configs_used: dict[str, dict] = {}
+
+    for label, enable_low, low_thresh in THRESHOLDS:
+        t_name = f"TrackGuard_{cmc_tag}_{label}"
+        tracker_names.append(t_name)
+        assoc_cfg = AssociationConfig(
+            enable_low_conf_pass=enable_low,
+            low_det_confidence=(low_thresh if low_thresh is not None else 0.15),
+            low_pass_min_iou=LOW_PASS_MIN_IOU,
+        )
+        cfg = TrackerConfig(
+            association=assoc_cfg,
+            cmc=CMCConfig(enabled=use_cmc),
+        )
+        configs_used[t_name] = dataclasses.asdict(cfg)
+        runtime_data[t_name] = {}
+
+        for seq in DEV_SEQUENCES:
+            stats = run_tracker_on_sequence(
+                seq_name=seq,
+                config=cfg,
+                tracker_name=t_name,
+                cmc_estimator_factory=(lambda c: CameraMotionEstimator(c)) if use_cmc else None,
+                output_root=TRACKEVAL_OUT,
+                read_video=True,
+                record_diagnostics=True,
+            )
+            trk_obj = stats.pop("tracker")
+            low_stats = dict(trk_obj.low_conf_stats)
+            stats["low_conf_stats"] = low_stats
+            runtime_data[t_name][seq] = stats
+            print(
+                f"[run] {t_name:26s} | {seq} | total={stats['total_time_sec']:5.2f}s ({stats['total_fps']:6.2f} FPS) | "
+                f"tracker={stats['tracker_only_time_sec']:5.2f}s ({stats['tracker_only_fps']:6.2f} FPS) | "
+                f"low_matched={low_stats['matched']:3d}, low_rejected={low_stats['rejected']:3d}, low_created={low_stats['created_tracks']}"
+            )
+
+    metrics = _run_trackeval_full(sequences=DEV_SEQUENCES, tracker_names=tracker_names)
+
+    print(f"\n=== TRACKEVAL RESULTS ({cmc_tag.upper()}) ===")
+    for t_name in tracker_names:
+        for seq in DEV_SEQUENCES + ["COMBINED_SEQ"]:
+            m = metrics[t_name][seq]
+            if seq == "COMBINED_SEQ":
+                matched = sum(runtime_data[t_name][s]["low_conf_stats"]["matched"] for s in DEV_SEQUENCES)
+                rejected = sum(runtime_data[t_name][s]["low_conf_stats"]["rejected"] for s in DEV_SEQUENCES)
+                created = sum(runtime_data[t_name][s]["low_conf_stats"]["created_tracks"] for s in DEV_SEQUENCES)
+                fps = round(
+                    sum(runtime_data[t_name][s]["frames"] for s in DEV_SEQUENCES)
+                    / sum(runtime_data[t_name][s]["tracker_only_time_sec"] for s in DEV_SEQUENCES),
+                    2,
+                )
+            else:
+                ls = runtime_data[t_name][seq]["low_conf_stats"]
+                matched, rejected, created = ls["matched"], ls["rejected"], ls["created_tracks"]
+                fps = runtime_data[t_name][seq]["tracker_only_fps"]
+            print(
+                f"{t_name:26s} | {seq:14s} | HOTA={m['HOTA']:5.2f} | IDF1={m['IDF1']:5.2f} | MOTA={m['MOTA']:5.2f} | "
+                f"IDSW={m['IDSW']:3d} | Frag={m['Frag']:3d} | FP={m['CLR_FP']:4d} | IDs={m['IDs']:3d} | "
+                f"FPS={fps:6.2f} | low(m={matched:3d},r={rejected:3d},new={created})"
+            )
+
+    return {"metrics": metrics, "runtime": runtime_data, "configs": configs_used}
+
+
+def main() -> None:
+    nocmc = run_suite(use_cmc=False)
+    cmc = run_suite(use_cmc=True)
+    payload = {
+        "sequences": DEV_SEQUENCES,
+        "low_pass_min_iou": LOW_PASS_MIN_IOU,
+        "hardware": get_hardware_summary(),
+        "baseline_nocmc_suite": nocmc,
+        "cmc_suite": cmc,
+    }
+    out_json = OUT_DIR / "low_conf_ablation.json"
+    out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"\n[saved] {out_json}")
+
+
+if __name__ == "__main__":
+    main()

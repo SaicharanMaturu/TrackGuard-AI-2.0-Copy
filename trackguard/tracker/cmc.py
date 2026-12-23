@@ -17,6 +17,14 @@ class CameraMotionEstimator:
         self.cfg = config or CMCConfig(enabled=True)
         self._prev_gray: np.ndarray | None = None
         self._prev_mask: np.ndarray | None = None
+        self._prev_pts: np.ndarray | None = None
+        self._frames_since_reseed: int = 0
+
+    def reset(self) -> None:
+        self._prev_gray = None
+        self._prev_mask = None
+        self._prev_pts = None
+        self._frames_since_reseed = 0
 
     def reset(self) -> None:
         self._prev_gray = None
@@ -88,23 +96,53 @@ class CameraMotionEstimator:
         if self._prev_gray is None or self._prev_gray.shape != curr_gray.shape:
             self._prev_gray = curr_gray
             self._prev_mask = curr_mask
+            self._prev_pts = None
+            self._frames_since_reseed = 0
             return self._identity_info("initial_frame")
 
         prev_gray = self._prev_gray
         prev_mask = self._prev_mask
+        cached_pts = self._prev_pts
 
         # Update stored frame for next iteration regardless of early fallback
         self._prev_gray = curr_gray
         self._prev_mask = curr_mask
+        self._prev_pts = None
 
-        pts_prev = cv2.goodFeaturesToTrack(
-            prev_gray,
-            maxCorners=self.cfg.max_corners,
-            qualityLevel=self.cfg.quality_level,
-            minDistance=self.cfg.min_distance,
-            mask=prev_mask,
-            blockSize=self.cfg.block_size,
-        )
+        pts_prev: np.ndarray | None = None
+        reused_pts = False
+        if (
+            self.cfg.fast_mode
+            and cached_pts is not None
+            and len(cached_pts) > 0
+            and self._frames_since_reseed < 10
+        ):
+            xy = cached_pts.reshape(-1, 2)
+            xi = np.rint(xy[:, 0]).astype(int)
+            yi = np.rint(xy[:, 1]).astype(int)
+            ph, pw = prev_mask.shape[:2]
+            in_b = (xi >= 0) & (xi < pw) & (yi >= 0) & (yi < ph)
+            valid_idx = np.where(in_b)[0]
+            if len(valid_idx) > 0:
+                bg_ok = prev_mask[yi[valid_idx], xi[valid_idx]] > 0
+                kept = xy[valid_idx[bg_ok]]
+                min_reuse = max(self.cfg.min_tracked_points, int(0.45 * self.cfg.max_corners))
+                if len(kept) >= min_reuse:
+                    pts_prev = kept.reshape(-1, 1, 2).astype(np.float32)
+                    reused_pts = True
+                    self._frames_since_reseed += 1
+
+        if pts_prev is None:
+            pts_prev = cv2.goodFeaturesToTrack(
+                prev_gray,
+                maxCorners=self.cfg.max_corners,
+                qualityLevel=self.cfg.quality_level,
+                minDistance=self.cfg.min_distance,
+                mask=prev_mask,
+                blockSize=self.cfg.block_size,
+            )
+            self._frames_since_reseed = 0
+
         if pts_prev is None or len(pts_prev) < self.cfg.min_tracked_points:
             n_found = 0 if pts_prev is None else len(pts_prev)
             return self._identity_info("insufficient_features", num_features=n_found)
@@ -114,53 +152,97 @@ class CameraMotionEstimator:
             maxLevel=self.cfg.lk_max_level,
             criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 0.03),
         )
+
         pts_curr, st_fwd, _ = cv2.calcOpticalFlowPyrLK(
             prev_gray, curr_gray, pts_prev, None, **lk_params
         )
         if pts_curr is None or st_fwd is None:
             return self._identity_info("optical_flow_failed")
 
-        pts_bwd, st_bwd, _ = cv2.calcOpticalFlowPyrLK(
-            curr_gray, prev_gray, pts_curr, None, **lk_params
-        )
-        if pts_bwd is None or st_bwd is None:
-            return self._identity_info("backward_flow_failed")
+        used_bwd = True
+        affine_proc = None
+        inliers = None
+        src = np.empty((0, 2), dtype=np.float32)
+        dst = np.empty((0, 2), dtype=np.float32)
+        num_inliers = 0
+        inlier_ratio = 0.0
 
-        fb_err = np.linalg.norm(
-            pts_prev.reshape(-1, 2) - pts_bwd.reshape(-1, 2), axis=1
-        )
-        valid = (
-            (st_fwd.reshape(-1) == 1)
-            & (st_bwd.reshape(-1) == 1)
-            & (fb_err <= self.cfg.fb_error_threshold)
-        )
+        if self.cfg.fast_mode:
+            fwd_valid = st_fwd.reshape(-1) == 1
+            src_fwd = pts_prev.reshape(-1, 2)[fwd_valid]
+            dst_fwd = pts_curr.reshape(-1, 2)[fwd_valid]
+            if len(src_fwd) >= self.cfg.min_tracked_points:
+                aff_fwd, inl_fwd = cv2.estimateAffinePartial2D(
+                    src_fwd,
+                    dst_fwd,
+                    method=cv2.RANSAC,
+                    ransacReprojThreshold=self.cfg.ransac_reproj_threshold,
+                    maxIters=2000,
+                    confidence=0.99,
+                )
+                if aff_fwd is not None and np.all(np.isfinite(aff_fwd)):
+                    mask_fwd = (
+                        inl_fwd.reshape(-1).astype(bool)
+                        if inl_fwd is not None
+                        else np.ones(len(src_fwd), dtype=bool)
+                    )
+                    n_inl_fwd = int(np.count_nonzero(mask_fwd))
+                    rat_fwd = n_inl_fwd / max(len(src_fwd), 1)
+                    if n_inl_fwd >= self.cfg.min_inliers and rat_fwd >= self.cfg.skip_bwd_inlier_ratio:
+                        pred_fwd = (aff_fwd[:, :2] @ src_fwd[mask_fwd].T).T + aff_fwd[:, 2]
+                        med_fwd = float(np.median(np.linalg.norm(pred_fwd - dst_fwd[mask_fwd], axis=1)))
+                        if med_fwd <= self.cfg.skip_bwd_residual_px:
+                            used_bwd = False
+                            affine_proc = aff_fwd
+                            inliers = mask_fwd
+                            src = src_fwd
+                            dst = dst_fwd
+                            num_inliers = n_inl_fwd
+                            inlier_ratio = rat_fwd
 
-        src = pts_prev.reshape(-1, 2)[valid]
-        dst = pts_curr.reshape(-1, 2)[valid]
+        if used_bwd:
+            pts_bwd, st_bwd, _ = cv2.calcOpticalFlowPyrLK(
+                curr_gray, prev_gray, pts_curr, None, **lk_params
+            )
+            if pts_bwd is None or st_bwd is None:
+                return self._identity_info("backward_flow_failed")
 
-        if len(src) < self.cfg.min_tracked_points:
-            return self._identity_info(
-                "insufficient_consistent_matches", num_matches=int(len(src))
+            fb_err = np.linalg.norm(
+                pts_prev.reshape(-1, 2) - pts_bwd.reshape(-1, 2), axis=1
+            )
+            valid = (
+                (st_fwd.reshape(-1) == 1)
+                & (st_bwd.reshape(-1) == 1)
+                & (fb_err <= self.cfg.fb_error_threshold)
             )
 
-        affine_proc, inliers_mask = cv2.estimateAffinePartial2D(
-            src,
-            dst,
-            method=cv2.RANSAC,
-            ransacReprojThreshold=self.cfg.ransac_reproj_threshold,
-            maxIters=2000,
-            confidence=0.99,
-        )
-        if affine_proc is None or not np.all(np.isfinite(affine_proc)):
-            return self._identity_info("ransac_failed")
+            src = pts_prev.reshape(-1, 2)[valid]
+            dst = pts_curr.reshape(-1, 2)[valid]
 
-        inliers = (
-            inliers_mask.reshape(-1).astype(bool)
-            if inliers_mask is not None
-            else np.ones(len(src), dtype=bool)
-        )
-        num_inliers = int(np.count_nonzero(inliers))
-        inlier_ratio = num_inliers / max(len(src), 1)
+            if len(src) < self.cfg.min_tracked_points:
+                return self._identity_info(
+                    "insufficient_consistent_matches", num_matches=int(len(src))
+                )
+
+            affine_proc, inliers_mask = cv2.estimateAffinePartial2D(
+                src,
+                dst,
+                method=cv2.RANSAC,
+                ransacReprojThreshold=self.cfg.ransac_reproj_threshold,
+                maxIters=2000,
+                confidence=0.99,
+            )
+            if affine_proc is None or not np.all(np.isfinite(affine_proc)):
+                return self._identity_info("ransac_failed")
+
+            inliers = (
+                inliers_mask.reshape(-1).astype(bool)
+                if inliers_mask is not None
+                else np.ones(len(src), dtype=bool)
+            )
+            num_inliers = int(np.count_nonzero(inliers))
+            inlier_ratio = num_inliers / max(len(src), 1)
+
         if (
             num_inliers < self.cfg.min_inliers
             or inlier_ratio < self.cfg.min_inlier_ratio
@@ -203,6 +285,9 @@ class CameraMotionEstimator:
                 "translation_out_of_bounds", trans_px=round(trans_norm, 2)
             )
 
+        if self.cfg.fast_mode and len(dst_in) > 0:
+            self._prev_pts = dst_in.reshape(-1, 1, 2).astype(np.float32)
+
         if (
             trans_norm < self.cfg.static_deadband_px
             and rot_deg < 0.05
@@ -231,4 +316,6 @@ class CameraMotionEstimator:
             "ty_seq": round(float(affine_seq[1, 2]), 2),
             "scale": round(scale, 4),
             "rot_deg": round(rot_deg, 3),
+            "used_backward_flow": used_bwd,
+            "reused_features": reused_pts,
         }
