@@ -37,15 +37,15 @@ class AssociationConfig:
     # Two-stage matching: confirm tracks matched first, then remaining detections vs tentative tracks
     confirmed_first: bool = True
 
-    # Detection filtering threshold
-    min_det_confidence: float = 0.35
+    # Association gates & weights
+    min_det_confidence: float = 0.50
 
 
 @dataclass(frozen=True)
 class LifecycleConfig:
     """Track creation, confirmation, occlusion, and deletion parameters."""
 
-    min_hits_to_confirm: int = 3
+    min_hits_to_confirm: int = 2
     max_age: int = 30            # Frames to retain an unmatched confirmed track (~1s at 30fps)
     tentative_max_age: int = 3   # Unconfirmed tentative tracks deleted quickly if missed
 
@@ -78,6 +78,7 @@ class CMCConfig:
     max_scale: float = 1.15
     max_rotation_deg: float = 8.0
     max_median_residual_px: float = 4.0
+    static_deadband_px: float = 0.4  # Ignore sub-pixel noise on stationary cameras
 
     # Downscale width for fast CPU optical flow (0 = native resolution)
     process_width: int = 640

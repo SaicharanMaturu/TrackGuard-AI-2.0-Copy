@@ -1,0 +1,129 @@
+{
+  "split": "tuning",
+  "sequences": [
+    "MOT17-02-FRCNN",
+    "MOT17-05-FRCNN"
+  ],
+  "hardware": {
+    "os": "Windows 11",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python": "3.12.5",
+    "cpu_count": 16
+  },
+  "metrics": {
+    "TrackGuard_baseline_tuning": {
+      "MOT17-02-FRCNN": {
+        "HOTA": 31.31,
+        "IDF1": 34.54,
+        "MOTA": 31.97,
+        "IDSW": 88
+      },
+      "MOT17-05-FRCNN": {
+        "HOTA": 33.03,
+        "IDF1": 37.34,
+        "MOTA": 46.6,
+        "IDSW": 68
+      },
+      "COMBINED_SEQ": {
+        "HOTA": 31.89,
+        "IDF1": 35.37,
+        "MOTA": 35.94,
+        "IDSW": 156
+      }
+    },
+    "TrackGuard_cmc_tuning": {
+      "MOT17-02-FRCNN": {
+        "HOTA": 31.32,
+        "IDF1": 34.54,
+        "MOTA": 31.97,
+        "IDSW": 88
+      },
+      "MOT17-05-FRCNN": {
+        "HOTA": 35.44,
+        "IDF1": 41.18,
+        "MOTA": 46.96,
+        "IDSW": 63
+      },
+      "COMBINED_SEQ": {
+        "HOTA": 32.63,
+        "IDF1": 36.5,
+        "MOTA": 36.03,
+        "IDSW": 151
+      }
+    }
+  },
+  "runtime": {
+    "TrackGuard_baseline_tuning": {
+      "MOT17-02-FRCNN": {
+        "sequence": "MOT17-02-FRCNN",
+        "tracker_name": "TrackGuard_baseline_tuning",
+        "frames": 600,
+        "total_time_sec": 4.552,
+        "tracker_only_time_sec": 3.374,
+        "total_fps": 131.82,
+        "tracker_only_fps": 177.8,
+        "peak_python_mem_mb": 7.41,
+        "cmc_frames": 0,
+        "cmc_fallbacks": 0,
+        "output_file": "D:\\Documents\\Trackguard AI\\data\\trackeval_outputs\\trackers\\TrackGuard_baseline_tuning\\data\\MOT17-02-FRCNN.txt",
+        "coord_scale": [
+          2.0,
+          2.0
+        ]
+      },
+      "MOT17-05-FRCNN": {
+        "sequence": "MOT17-05-FRCNN",
+        "tracker_name": "TrackGuard_baseline_tuning",
+        "frames": 837,
+        "total_time_sec": 2.435,
+        "tracker_only_time_sec": 1.94,
+        "total_fps": 343.73,
+        "tracker_only_fps": 431.4,
+        "peak_python_mem_mb": 3.87,
+        "cmc_frames": 0,
+        "cmc_fallbacks": 0,
+        "output_file": "D:\\Documents\\Trackguard AI\\data\\trackeval_outputs\\trackers\\TrackGuard_baseline_tuning\\data\\MOT17-05-FRCNN.txt",
+        "coord_scale": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "TrackGuard_cmc_tuning": {
+      "MOT17-02-FRCNN": {
+        "sequence": "MOT17-02-FRCNN",
+        "tracker_name": "TrackGuard_cmc_tuning",
+        "frames": 600,
+        "total_time_sec": 10.047,
+        "tracker_only_time_sec": 8.849,
+        "total_fps": 59.72,
+        "tracker_only_fps": 67.8,
+        "peak_python_mem_mb": 9.13,
+        "cmc_frames": 600,
+        "cmc_fallbacks": 598,
+        "output_file": "D:\\Documents\\Trackguard AI\\data\\trackeval_outputs\\trackers\\TrackGuard_cmc_tuning\\data\\MOT17-02-FRCNN.txt",
+        "coord_scale": [
+          2.0,
+          2.0
+        ]
+      },
+      "MOT17-05-FRCNN": {
+        "sequence": "MOT17-05-FRCNN",
+        "tracker_name": "TrackGuard_cmc_tuning",
+        "frames": 837,
+        "total_time_sec": 11.148,
+        "tracker_only_time_sec": 10.612,
+        "total_fps": 75.08,
+        "tracker_only_fps": 78.87,
+        "peak_python_mem_mb": 5.6,
+        "cmc_frames": 837,
+        "cmc_fallbacks": 94,
+        "output_file": "D:\\Documents\\Trackguard AI\\data\\trackeval_outputs\\trackers\\TrackGuard_cmc_tuning\\data\\MOT17-05-FRCNN.txt",
+        "coord_scale": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  }
+}
