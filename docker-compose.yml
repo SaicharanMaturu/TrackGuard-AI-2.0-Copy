@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: trackguard-tracker
+    container_name: trackguard2-tracker
     restart: unless-stopped
     environment:
       - TRACKGUARD_MODEL_PATH=/app/models/yolox_nano.onnx
@@ -19,16 +19,16 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: trackguard-frontend
+    container_name: trackguard2-frontend
     restart: unless-stopped
 
   gateway:
     build:
       context: ./gateway
       dockerfile: Dockerfile
-    container_name: trackguard-gateway
+    container_name: trackguard2-gateway
     ports:
-      - "8080:80"
+      - "8081:80"
     depends_on:
       tracker:
         condition: service_healthy

@@ -14,7 +14,7 @@ from trackguard.tracker.association import (
     associate_lost_tracks,
     associate_tracks_to_detections,
 )
-from trackguard.tracker.geometry import Detection
+from trackguard.tracker.geometry import Detection, compute_iou_matrix, cxcywh_to_xyxy
 from trackguard.tracker.kalman import BoxKalmanFilter
 from trackguard.tracker.track import Track, TrackHistoryPoint, TrackState
 
@@ -199,8 +199,12 @@ class TrackGuardTracker:
                 active_conf = [t for t in confirmed_tracks if t.time_since_update <= 1]
                 coasting_conf = [t for t in confirmed_tracks if t.time_since_update > 1]
 
+                use_1a_app = assoc_cfg.enable_appearance and assoc_cfg.stage1a_refuse_thresh > 0.0
                 res_act = associate_tracks_to_detections(
-                    active_conf, filtered_dets, assoc_cfg
+                    active_conf,
+                    filtered_dets,
+                    assoc_cfg,
+                    det_hists=det_hists if use_1a_app else None,
                 )
                 for m in res_act.matches:
                     trk = active_conf[m.track_idx]
@@ -386,11 +390,46 @@ class TrackGuardTracker:
             for trk in unmatched_confirmed_tracks:
                 trk.mark_missed(self.config.lifecycle)
 
-        # 4. Create tentative tracks ONLY from unmatched high-confidence detections
+        # 4. Create tentative tracks ONLY from unmatched high-confidence detections,
+        #    suppressing duplicate boxes that substantially overlap an active confirmed track
         new_tracks: list[Track] = []
+        matched_confirmed = (
+            [t for t in self.tracks if t.is_confirmed and not t.is_deleted and t.time_since_update == 0]
+            if assoc_cfg.dup_init_iou_thresh > 0.0
+            else []
+        )
+        matched_conf_xyxy = (
+            cxcywh_to_xyxy(np.stack([t.predicted_cxcywh for t in matched_confirmed], axis=0))
+            if matched_confirmed
+            else None
+        )
         for det_idx in unmatched_det_Indices:
+            det = filtered_dets[det_idx]
+            if matched_conf_xyxy is not None:
+                d_xyxy = det.bbox_xyxy[None, :]
+                ious = compute_iou_matrix(d_xyxy, matched_conf_xyxy)[0]
+                best_idx = int(np.argmax(ious))
+                if float(ious[best_idx]) >= assoc_cfg.dup_init_iou_thresh:
+                    best_trk = matched_confirmed[best_idx]
+                    bx1, by1, bx2, by2 = matched_conf_xyxy[best_idx]
+                    dx1, dy1, dx2, dy2 = det.bbox_xyxy
+                    inter_w = max(0.0, min(float(dx2), float(bx2)) - max(float(dx1), float(bx1)))
+                    inter_h = max(0.0, min(float(dy2), float(by2)) - max(float(dy1), float(by1)))
+                    det_area = max((float(dx2) - float(dx1)) * (float(dy2) - float(dy1)), 1.0)
+                    ioa = (inter_w * inter_h) / det_area
+                    d_hist = det_hists[det_idx]
+                    if d_hist is not None and best_trk.appearance_hist is not None:
+                        sim = float(np.clip(np.dot(d_hist, best_trk.appearance_hist), 0.0, 1.0))
+                        is_dup = (
+                            sim >= assoc_cfg.dup_init_sim_thresh
+                            or ioa >= assoc_cfg.dup_init_ioa_thresh
+                        )
+                    else:
+                        is_dup = True
+                    if is_dup:
+                        continue
             trk = self._create_track(
-                filtered_dets[det_idx],
+                det,
                 frame_idx,
                 appearance_hist=det_hists[det_idx],
             )

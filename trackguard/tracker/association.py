@@ -107,6 +107,7 @@ def associate_tracks_to_detections(
     config: AssociationConfig,
     min_iou_override: float | None = None,
     strict_iou_only: bool = False,
+    det_hists: list[np.ndarray | None] | None = None,
 ) -> AssociationResult:
     """Solve optimal one-to-one assignment with custom gating + Hungarian algorithm."""
     n = len(tracks)
@@ -126,6 +127,16 @@ def associate_tracks_to_detections(
         min_iou_override=min_iou_override,
         strict_iou_only=strict_iou_only,
     )
+
+    if (
+        config.enable_appearance
+        and det_hists is not None
+        and config.stage1a_refuse_thresh > 0.0
+    ):
+        t_hists = [t.appearance_hist for t in tracks]
+        sim_mat, valid_sim = compute_appearance_similarity_matrix(t_hists, det_hists)
+        veto = valid_sim & (sim_mat < config.stage1a_refuse_thresh)
+        gated_cost = np.where(veto, INVALID_COST, gated_cost)
 
     row_ind, col_ind = linear_sum_assignment(gated_cost)
 
@@ -193,8 +204,32 @@ def associate_lost_tracks(
     if config.enable_appearance and det_hists is not None:
         t_hists = [t.appearance_hist for t in tracks]
         sim_mat, valid_sim = compute_appearance_similarity_matrix(t_hists, det_hists)
-        veto = valid_sim & (sim_mat < config.appearance_refuse_thresh)
+        if config.appearance_recency_sec > 0.0:
+            t_lost_sec = np.array(
+                [max(t.lost_seconds, t.time_since_update / 30.0) for t in tracks],
+                dtype=np.float64,
+            )[:, None]
+            relaxed_mask = (t_lost_sec <= config.appearance_recency_sec) & (
+                iou_mat >= config.appearance_strong_iou_gate
+            )
+            relaxed_floor = min(
+                config.appearance_refuse_thresh, config.appearance_strong_iou_refuse_thresh
+            )
+            eff_refuse = np.where(relaxed_mask, relaxed_floor, config.appearance_refuse_thresh)
+        else:
+            eff_refuse = config.appearance_refuse_thresh
+        veto = valid_sim & (sim_mat < eff_refuse)
         gated_cost = np.where(veto, INVALID_COST, gated_cost)
+        if config.appearance_pass_a_weight > 0.0:
+            valid_entry = gated_cost < INVALID_COST * 0.5
+            app_pen = np.where(
+                valid_sim, config.appearance_pass_a_weight * (1.0 - sim_mat), 0.0
+            )
+            gated_cost = np.where(
+                valid_entry,
+                np.minimum(gated_cost + app_pen, config.max_cost_gate),
+                gated_cost,
+            )
 
     row_ind, col_ind = linear_sum_assignment(gated_cost)
     matches: list[MatchRecord] = []
@@ -230,16 +265,11 @@ def associate_lost_tracks(
         gap = t_boxes[:, None, :2] - d_boxes[None, :, :2]
         dist_h = np.linalg.norm(gap, axis=2) / t_h[:, None]
         h_ratio = np.maximum(t_h[:, None] / d_h[None, :], d_h[None, :] / t_h[:, None])
-        reach = np.array(
-            [
-                min(
-                    0.5 + 0.5 * max(tracks[i].lost_seconds, tracks[i].time_since_update / 30.0),
-                    config.appearance_max_reid_dist_heights,
-                )
-                for i in rem_t
-            ],
+        lost_s = np.array(
+            [max(tracks[i].lost_seconds, tracks[i].time_since_update / 30.0) for i in rem_t],
             dtype=np.float64,
         )
+        reach = np.minimum(0.5 + 0.5 * lost_s, config.appearance_max_reid_dist_heights)
 
         sub_sim = sim_mat[np.ix_(rem_t, rem_d)]
         sub_valid = valid_sim[np.ix_(rem_t, rem_d)]
@@ -250,9 +280,18 @@ def associate_lost_tracks(
             & (h_ratio <= config.appearance_max_scale_ratio)
         )
         if np.any(allowed):
+            if config.appearance_far_abs_dist:
+                d_norm = dist_h / max(config.appearance_max_reid_dist_heights, 1e-3)
+            else:
+                d_norm = dist_h / np.maximum(reach[:, None], 1e-3)
+            age_term = (
+                config.appearance_far_age_weight * np.minimum(lost_s[:, None] / 4.0, 1.0)
+                if config.appearance_far_age_weight > 0.0
+                else 0.0
+            )
             far_cost = np.where(
                 allowed,
-                (1.0 - sub_sim) + 0.05 * (dist_h / np.maximum(reach[:, None], 1e-3)),
+                (1.0 - sub_sim) + config.appearance_far_dist_weight * d_norm + age_term,
                 INVALID_COST,
             )
             r_far, c_far = linear_sum_assignment(far_cost)

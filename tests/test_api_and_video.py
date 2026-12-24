@@ -31,8 +31,10 @@ def test_health_endpoint() -> None:
         data = resp.json()
         assert data["ready"] is True
         assert data["status"] == "ready"
-        assert data["version"] == "1.0.0"
+        assert data["version"] == "2.0.0"
+        assert data["tracker_mode"] == "v2_video_cmc_appearance_p1_p4"
         assert data["tracker"] == "TrackGuardTracker"
+        assert app.state.detector.conf_threshold == 0.20
 
 
 def test_invalid_video_inputs_return_clear_errors(tmp_path: Path) -> None:
@@ -136,3 +138,38 @@ def test_end_to_end_real_sample_tracking_and_history() -> None:
             assert "mot17_05_moving_8s.mp4" in names
     finally:
         short_clip.unlink(missing_ok=True)
+
+
+def test_process_video_uses_v2_video_p1_p4_preset(tmp_path: Path, monkeypatch) -> None:
+    import trackguard.video.processor as proc_mod
+
+    clip = tmp_path / "tiny.mp4"
+    _write_synthetic_video(clip, num_frames=4, fps=10.0)
+    out = tmp_path / "tiny_out.mp4"
+
+    captured_configs: list = []
+    real_tracker_cls = proc_mod.TrackGuardTracker
+
+    def _spy_tracker(*args, **kwargs):
+        captured_configs.append(kwargs.get("config") if "config" in kwargs else args[0])
+        return real_tracker_cls(*args, **kwargs)
+
+    class _DummyDetector:
+        backend_name = "dummy"
+
+        def detect(self, frame):
+            return []
+
+    monkeypatch.setattr(proc_mod, "TrackGuardTracker", _spy_tracker)
+    proc_mod.process_video(clip, out, detector=_DummyDetector(), use_cmc=True)
+
+    assert len(captured_configs) == 1
+    cfg = captured_configs[0]
+    assert cfg == proc_mod.TrackerConfig.v2_video()
+    assert cfg.association.enable_low_conf_pass is True
+    assert cfg.association.enable_low_conf_guard is True
+    assert cfg.association.dup_init_iou_thresh == 0.38
+    assert cfg.association.appearance_recency_sec == 0.0
+    assert cfg.association.appearance_pass_a_weight == 0.0
+    assert cfg.lifecycle.velocity_damp_after_sec is None
+    assert cfg.lifecycle.velocity_damp_tau_sec is None

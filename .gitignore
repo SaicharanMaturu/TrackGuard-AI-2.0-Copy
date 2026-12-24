@@ -33,3 +33,13 @@ Thumbs.db
 .idea/
 *.log
 *.pdf
+
+# Secrets & local env
+.env
+.env.*
+
+# Raw TrackEval dumps, large diagnostic videos/images & scratch files
+results/**/trackeval/
+results/low_conf_iou_ablation/diagnostics/*.mp4
+results/low_conf_iou_ablation/diagnostics/*.png
+scratch/

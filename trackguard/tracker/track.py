@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -51,6 +52,7 @@ class Track:
     confirmed_at_frame: int | None = None
     history: list[TrackHistoryPoint] = field(default_factory=list)
     _last_predicted_cxcywh: np.ndarray = field(init=False)
+    _last_dt_sec: float = field(default=1.0 / 30.0, init=False)
 
     def __post_init__(self) -> None:
         self._last_predicted_cxcywh = self.mean[:4].copy()
@@ -81,9 +83,9 @@ class Track:
         self.mean, self.cov = kf.predict(self.mean, self.cov, dt=dt)
         self.age += 1
         self.time_since_update += 1
-        self.lost_seconds += (
-            float(frame_dt_sec) if frame_dt_sec is not None else (float(dt) / 30.0)
-        )
+        dt_sec = float(frame_dt_sec) if frame_dt_sec is not None else (float(dt) / 30.0)
+        self._last_dt_sec = max(dt_sec, 0.0)
+        self.lost_seconds += dt_sec
         self._last_predicted_cxcywh = self.mean[:4].copy()
 
     def apply_camera_motion(self, affine_2x3: np.ndarray) -> None:
@@ -166,11 +168,24 @@ class Track:
             )
         )
 
-    def mark_missed(self, lifecycle_cfg: LifecycleConfig) -> None:
-        """Handle missed detection and age out expired tracks."""
+    def mark_missed(
+        self, lifecycle_cfg: LifecycleConfig, frame_dt_sec: float | None = None
+    ) -> None:
+        """Handle missed detection, freeze/damp velocity cleanly, and age out expired tracks."""
         if lifecycle_cfg.freeze_size_on_miss:
             self.mean[6] = 0.0
             self.mean[7] = 0.0
+        if (
+            self.state == TrackState.CONFIRMED
+            and lifecycle_cfg.velocity_damp_tau_sec is not None
+            and lifecycle_cfg.velocity_damp_tau_sec > 0.0
+        ):
+            grace = float(lifecycle_cfg.velocity_damp_after_sec or 0.0)
+            if self.lost_seconds > grace:
+                dt_sec = float(frame_dt_sec) if frame_dt_sec is not None else self._last_dt_sec
+                decay = math.exp(-max(dt_sec, 0.0) / lifecycle_cfg.velocity_damp_tau_sec)
+                self.mean[4] *= decay
+                self.mean[5] *= decay
         if self.state == TrackState.TENTATIVE:
             if self.time_since_update > lifecycle_cfg.tentative_max_age:
                 self.state = TrackState.DELETED

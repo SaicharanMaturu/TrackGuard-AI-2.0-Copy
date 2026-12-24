@@ -20,9 +20,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.app.job_manager import JobManager
-from trackguard import __version__
+from trackguard.config import TrackerConfig
 from trackguard.detector.yolox_onnx import YOLOXOnnxDetector
 from trackguard.video.processor import VideoValidationError, validate_video_file
+
+_V2_VERSION = TrackerConfig.v2_video().version
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,7 +41,9 @@ MODEL_PATH = Path(os.getenv("TRACKGUARD_MODEL_PATH", str(ROOT / "models" / "yolo
 def _init_services(app: FastAPI) -> None:
     if getattr(app.state, "job_manager", None) is not None:
         return
-    detector = YOLOXOnnxDetector(model_path=MODEL_PATH)
+    # Lower detector floor (0.20) lets [0.20, 0.50) detections reach guarded Stage 3b recovery
+    # while Stage 1 association and new track creation remain gated at min_det_confidence=0.50.
+    detector = YOLOXOnnxDetector(model_path=MODEL_PATH, conf_threshold=0.20)
     app.state.detector = detector
     app.state.job_manager = JobManager(detector=detector, storage_dir=STORAGE_DIR)
     app.state.ready = True
@@ -57,9 +61,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="TrackGuard AI API",
-    version=__version__,
-    description="Motion-Aware Multi-Object Tracking and Identity Preservation Service",
+    title="TrackGuard AI 2.0 API",
+    version=_V2_VERSION,
+    description="Motion-Aware & Appearance-Preserving Multi-Object Tracking Service (v2.0)",
     lifespan=lifespan,
 )
 
@@ -89,9 +93,9 @@ def health() -> dict:
     return {
         "status": "ready" if ready else "initializing",
         "ready": ready,
-        "version": __version__,
+        "version": _V2_VERSION,
         "tracker": "TrackGuardTracker",
-        "tracker_mode": "improved_cmc",
+        "tracker_mode": "v2_video_cmc_appearance_p1_p4",
         "detector": "yolox_nano_onnx",
         "detector_backend": detector.backend_name,
     }

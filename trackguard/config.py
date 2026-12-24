@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,20 @@ class AssociationConfig:
     appearance_accept_thresh: float = 0.85
     appearance_max_reid_dist_heights: float = 2.0
     appearance_max_scale_ratio: float = 1.35
+    # P2 Pass-A/B refinements (disabled/neutral defaults for backward parity; enabled in v2())
+    appearance_recency_sec: float = 0.0
+    appearance_strong_iou_gate: float = 0.45
+    appearance_strong_iou_refuse_thresh: float = 0.45
+    appearance_pass_a_weight: float = 0.0
+    appearance_far_dist_weight: float = 0.05
+    appearance_far_age_weight: float = 0.0
+    appearance_far_abs_dist: bool = False
+    # P4 Step-4 duplicate track initialization suppression (0.0 = disabled for 1.0 parity)
+    dup_init_iou_thresh: float = 0.0
+    dup_init_sim_thresh: float = 0.85
+    dup_init_ioa_thresh: float = 0.80
+    # Isolated Stage-1a appearance crossing-hijack veto (0.0 = disabled by default)
+    stage1a_refuse_thresh: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -71,6 +85,9 @@ class LifecycleConfig:
     # TrackGuard 2.0 lifecycle options (disabled / None by default for 1.0 parity)
     freeze_size_on_miss: bool = False
     max_lost_seconds: float | None = None
+    # P3 controlled velocity damping during missed frames (None by default for 1.0 parity)
+    velocity_damp_after_sec: float | None = None
+    velocity_damp_tau_sec: float | None = None
 
 
 @dataclass(frozen=True)
@@ -128,13 +145,11 @@ class TrackerConfig:
 
     @classmethod
     def v2(cls) -> "TrackerConfig":
-        """Frozen TrackGuard AI 2.0 preset (fast CMC + freeze_size + 4s retention + HSV appearance)."""
+        """TrackGuard AI 2.0 frozen benchmark baseline (fast CMC + freeze_size + 4s retention + HSV appearance)."""
         return cls(
             association=AssociationConfig(
                 enable_appearance=True,
                 appearance_v_weight=0.10,
-                appearance_refuse_thresh=0.75,
-                appearance_accept_thresh=0.85,
             ),
             lifecycle=LifecycleConfig(
                 freeze_size_on_miss=True,
@@ -145,4 +160,33 @@ class TrackerConfig:
                 fast_mode=True,
             ),
             version="2.0.0",
+        )
+
+    @classmethod
+    def v2_video(cls) -> "TrackerConfig":
+        """TrackGuard AI 2.0 video-upload preset (Original 2.0 + P1 guarded low-conf + P4 duplicate suppression)."""
+        base = cls.v2()
+        return replace(
+            base,
+            association=replace(
+                base.association,
+                enable_low_conf_pass=True,
+                low_det_confidence=0.20,
+                low_pass_min_iou=0.40,
+                enable_low_conf_guard=True,
+                low_pass_max_consecutive=3,
+                low_pass_max_age_since_high=0,
+                dup_init_iou_thresh=0.38,
+                dup_init_sim_thresh=0.85,
+                dup_init_ioa_thresh=0.80,
+            ),
+        )
+
+    @classmethod
+    def v2_candidate(cls) -> "TrackerConfig":
+        """Isolated dev-verified TrackGuard 2.0 candidate adding Stage-1a appearance hijack veto (0.65)."""
+        base = cls.v2()
+        return replace(
+            base,
+            association=replace(base.association, stage1a_refuse_thresh=0.65),
         )

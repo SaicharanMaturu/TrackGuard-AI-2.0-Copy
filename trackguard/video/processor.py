@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import shutil
 import subprocess
@@ -13,7 +14,7 @@ from typing import Callable
 import cv2
 import numpy as np
 
-from trackguard.config import CMCConfig, TrackerConfig
+from trackguard.config import TrackerConfig
 from trackguard.detector.yolox_onnx import TRACKABLE_COCO_CLASSES, YOLOXOnnxDetector
 from trackguard.tracker.cmc import CameraMotionEstimator
 from trackguard.tracker.tracker import Track, TrackGuardTracker
@@ -199,7 +200,11 @@ def process_video(
 ) -> dict:
     """Run full detection + tracking + annotation on a validated video file."""
     meta = validate_video_file(input_path)
-    cfg = TrackerConfig(cmc=CMCConfig(enabled=use_cmc))
+    base_v2 = TrackerConfig.v2_video()
+    cfg = dataclasses.replace(
+        base_v2,
+        cmc=dataclasses.replace(base_v2.cmc, enabled=use_cmc),
+    )
     cmc = CameraMotionEstimator(cfg.cmc) if use_cmc else None
     tracker = TrackGuardTracker(config=cfg, cmc_estimator=cmc)
 
@@ -222,7 +227,7 @@ def process_video(
     frame_idx = 0
     cmc_fallbacks = 0
     t0 = time.perf_counter()
-    mode_label = "CMC" if use_cmc else "Baseline"
+    mode_label = "2.0 + CMC" if use_cmc else "2.0 No-CMC"
 
     try:
         while True:
