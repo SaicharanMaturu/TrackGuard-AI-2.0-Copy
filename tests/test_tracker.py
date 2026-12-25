@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from trackguard.config import AssociationConfig, LifecycleConfig, TrackerConfig
+from trackguard.config import AssociationConfig, KalmanConfig, LifecycleConfig, TrackerConfig
 from trackguard.tracker.association import INVALID_COST, associate_tracks_to_detections, build_cost_matrix
 from trackguard.tracker.geometry import (
     Detection,
@@ -156,3 +156,120 @@ def test_tentative_track_expires_fast_on_missed_detection() -> None:
     tracker.step([], frame_idx=3)
     assert len(tracker.tracks) == 0  # time_since_update == 2 > 1 -> deleted
     assert tracker.get_all_tracks_summary() == []
+
+
+def test_nsa_kalman_covariance_scaling_stability_and_backward_compatibility() -> None:
+    meas_init = np.array([100.0, 100.0, 40.0, 80.0])
+    meas_next = np.array([120.0, 100.0, 40.0, 80.0])
+
+    # 1. Opt-in disabled preserves bit-exact updates regardless of confidence
+    kf_off = BoxKalmanFilter(KalmanConfig(use_nsa_conf=False))
+    m0, c0 = kf_off.initiate(meas_init)
+    m_pred, c_pred = kf_off.predict(m0, c0, dt=1.0)
+    m_none, c_none = kf_off.update(m_pred, c_pred, meas_next, confidence=None)
+    m_low_off, c_low_off = kf_off.update(m_pred, c_pred, meas_next, confidence=0.20)
+    assert np.array_equal(m_none, m_low_off)
+    assert np.array_equal(c_none, c_low_off)
+
+    # 2. Unrestricted NSA (nsa_conf_threshold=None) scales across all confidences
+    kf_nsa = BoxKalmanFilter(
+        KalmanConfig(
+            use_nsa_conf=True,
+            nsa_conf_min=0.05,
+            nsa_noise_floor=1.0,
+            nsa_noise_scale=4.0,
+            nsa_conf_threshold=None,
+        )
+    )
+    _, s_high = kf_nsa.project(m_pred, c_pred, confidence=0.95)
+    _, s_mid = kf_nsa.project(m_pred, c_pred, confidence=0.50)
+    _, s_low = kf_nsa.project(m_pred, c_pred, confidence=0.20)
+    assert np.trace(s_low) > np.trace(s_mid) > np.trace(s_high)
+
+    m_high, c_high = kf_nsa.update(m_pred, c_pred, meas_next, confidence=0.95)
+    m_low, c_low = kf_nsa.update(m_pred, c_pred, meas_next, confidence=0.20)
+    # Lower confidence reduces center/velocity shift toward noisy observation and preserves larger cov
+    assert (m_high[0] - m_pred[0]) > (m_low[0] - m_pred[0]) > 0.0
+    assert m_high[4] > m_low[4] > 0.0
+    assert np.trace(c_low) > np.trace(c_high)
+
+    # 3. Numerical stability: extreme/non-finite confidences stay finite and symmetric PSD
+    for extreme_conf in (0.0, -0.5, 1.5, float("nan"), float("inf")):
+        m_ext, c_ext = kf_nsa.update(m_pred, c_pred, meas_next, confidence=extreme_conf)
+        assert np.all(np.isfinite(m_ext))
+        assert np.all(np.isfinite(c_ext))
+        assert np.allclose(c_ext, c_ext.T, atol=1e-12)
+        assert np.all(np.linalg.eigvalsh(c_ext) > 0.0)
+
+
+def test_nsa_kalman_threshold_gates_low_conf_only_and_preserves_high_conf() -> None:
+    meas_init = np.array([100.0, 100.0, 40.0, 80.0])
+    meas_next = np.array([120.0, 100.0, 40.0, 80.0])
+
+    kf_off = BoxKalmanFilter(KalmanConfig(use_nsa_conf=False))
+    kf_low_only = BoxKalmanFilter(
+        KalmanConfig(
+            use_nsa_conf=True,
+            nsa_conf_threshold=0.50,
+            nsa_noise_floor=1.0,
+            nsa_noise_scale=4.0,
+        )
+    )
+    kf_unrestricted = BoxKalmanFilter(
+        KalmanConfig(
+            use_nsa_conf=True,
+            nsa_conf_threshold=None,
+            nsa_noise_floor=1.0,
+            nsa_noise_scale=4.0,
+        )
+    )
+
+    m0, c0 = kf_off.initiate(meas_init)
+    m_pred, c_pred = kf_off.predict(m0, c0, dt=1.0)
+
+    # At or above threshold (0.50, 0.75, +inf) -> exact legacy Kalman output
+    for hi_conf in (0.50, 0.75, float("inf")):
+        m_legacy, c_legacy = kf_off.update(m_pred, c_pred, meas_next, confidence=hi_conf)
+        m_thresh, c_thresh = kf_low_only.update(m_pred, c_pred, meas_next, confidence=hi_conf)
+        assert np.array_equal(m_legacy, m_thresh)
+        assert np.array_equal(c_legacy, c_thresh)
+
+    # Below threshold (0.49, 0.20, 0.0, NaN) -> matches unrestricted NSA & stays damped/SPD
+    for lo_conf in (0.49, 0.20):
+        m_thresh, c_thresh = kf_low_only.update(m_pred, c_pred, meas_next, confidence=lo_conf)
+        m_unres, c_unres = kf_unrestricted.update(m_pred, c_pred, meas_next, confidence=lo_conf)
+        m_legacy, _ = kf_off.update(m_pred, c_pred, meas_next, confidence=lo_conf)
+        assert np.array_equal(m_thresh, m_unres)
+        assert np.array_equal(c_thresh, c_unres)
+        assert (m_legacy[0] - m_pred[0]) > (m_thresh[0] - m_pred[0]) > 0.0
+
+    for bad_conf in (0.0, -0.2, float("nan")):
+        m_ext, c_ext = kf_low_only.update(m_pred, c_pred, meas_next, confidence=bad_conf)
+        assert np.all(np.isfinite(m_ext))
+        assert np.allclose(c_ext, c_ext.T, atol=1e-12)
+        assert np.all(np.linalg.eigvalsh(c_ext) > 0.0)
+
+    # Custom threshold shifts the exact boundary as configured
+    kf_custom = BoxKalmanFilter(KalmanConfig(use_nsa_conf=True, nsa_conf_threshold=0.65))
+    m_below, _ = kf_custom.update(m_pred, c_pred, meas_next, confidence=0.60)
+    m_at, _ = kf_custom.update(m_pred, c_pred, meas_next, confidence=0.65)
+    m_leg, _ = kf_off.update(m_pred, c_pred, meas_next, confidence=0.65)
+    assert np.array_equal(m_at, m_leg)
+    assert (m_at[0] - m_pred[0]) > (m_below[0] - m_pred[0])
+
+
+def test_nsa_tracker_opt_in_disabled_by_default_in_all_presets() -> None:
+    for cfg in (
+        TrackerConfig(),
+        TrackerConfig.v2(),
+        TrackerConfig.v2_candidate(),
+        TrackerConfig.v2_video_baseline(),
+        TrackerConfig.v2_video_a6(),
+    ):
+        assert cfg.kalman.use_nsa_conf is False
+
+    # Candidate E promoted in TrackerConfig.v2_video() enables thresholded NSA (< 0.50)
+    v2_vid = TrackerConfig.v2_video()
+    assert v2_vid.kalman.use_nsa_conf is True
+    assert v2_vid.kalman.nsa_conf_threshold == 0.50
+    assert v2_vid.association.stage1a_refuse_thresh == 0.65

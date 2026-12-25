@@ -197,10 +197,11 @@ def process_video(
     detector: YOLOXOnnxDetector,
     use_cmc: bool = True,
     progress_callback: Callable[[int, int, int, str], None] | None = None,
+    tracker_config: TrackerConfig | None = None,
 ) -> dict:
     """Run full detection + tracking + annotation on a validated video file."""
     meta = validate_video_file(input_path)
-    base_v2 = TrackerConfig.v2_video()
+    base_v2 = tracker_config if tracker_config is not None else TrackerConfig.v2_video()
     cfg = dataclasses.replace(
         base_v2,
         cmc=dataclasses.replace(base_v2.cmc, enabled=use_cmc),
@@ -275,10 +276,7 @@ def process_video(
     elapsed = time.perf_counter() - t0
     tracks_summary = tracker.get_all_tracks_summary(fps=meta.fps)
     for item in tracks_summary:
-        # Attach class label from archive
-        trk_obj = tracker.archive.get(item["track_id"])
-        cls_id = trk_obj.class_id if trk_obj else 0
-        item["class_name"] = TRACKABLE_COCO_CLASSES.get(cls_id, "target")
+        item["class_name"] = TRACKABLE_COCO_CLASSES.get(int(item.get("class_id", 0)), "target")
 
     if progress_callback is not None:
         progress_callback(100, frame_idx, frame_idx, "Tracking complete.")
@@ -298,6 +296,11 @@ def process_video(
             "cmc_fallbacks": cmc_fallbacks,
             "detector_backend": detector.backend_name,
             "total_tracks": len(tracks_summary),
+            "stage1a_refuse_thresh": cfg.association.stage1a_refuse_thresh,
+            "use_nsa_conf": cfg.kalman.use_nsa_conf,
+            "nsa_conf_threshold": cfg.kalman.nsa_conf_threshold,
+            "low_conf_matched": int(tracker.low_conf_stats.get("matched", 0)),
+            "low_conf_rejected": int(tracker.low_conf_stats.get("rejected", 0)),
         },
         "tracks": tracks_summary,
     }

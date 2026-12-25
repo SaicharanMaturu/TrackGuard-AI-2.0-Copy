@@ -133,7 +133,12 @@ class Track:
         appearance_ema_alpha: float = 0.10,
     ) -> None:
         """Update track state with matched detection and record history."""
-        self.mean, self.cov = kf.update(self.mean, self.cov, detection.bbox_cxcywh)
+        self.mean, self.cov = kf.update(
+            self.mean,
+            self.cov,
+            detection.bbox_cxcywh,
+            confidence=detection.confidence,
+        )
         self.hits += 1
         if reset_time_since_update:
             self.time_since_update = 0
@@ -148,6 +153,8 @@ class Track:
             )
         self.last_frame = frame_idx
         self.confidence = float(detection.confidence)
+        if self.class_id < 0 and detection.class_id >= 0:
+            self.class_id = int(detection.class_id)
 
         if (
             self.state == TrackState.TENTATIVE

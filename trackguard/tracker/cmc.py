@@ -26,10 +26,6 @@ class CameraMotionEstimator:
         self._prev_pts = None
         self._frames_since_reseed = 0
 
-    def reset(self) -> None:
-        self._prev_gray = None
-        self._prev_mask = None
-
     def _prepare_gray_and_mask(
         self,
         frame: np.ndarray,

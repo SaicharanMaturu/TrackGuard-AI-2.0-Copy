@@ -31,6 +31,39 @@ TRACKABLE_COCO_CLASSES: dict[int, str] = {
 }
 
 
+def per_class_nms(
+    boxes_tlwh: np.ndarray,
+    scores: np.ndarray,
+    class_ids: np.ndarray,
+    conf_threshold: float,
+    nms_threshold: float,
+) -> list[int]:
+    """Run OpenCV NMS independently per class ID and return indices sorted by score."""
+    if len(boxes_tlwh) == 0:
+        return []
+    boxes_arr = np.asarray(boxes_tlwh, dtype=np.float64)
+    scores_arr = np.asarray(scores, dtype=np.float64)
+    cls_arr = np.asarray(class_ids, dtype=np.int64)
+
+    kept: list[int] = []
+    for cid in np.unique(cls_arr).tolist():
+        orig_indices = np.flatnonzero(cls_arr == cid)
+        indices = cv2.dnn.NMSBoxes(
+            boxes_arr[orig_indices].tolist(),
+            scores_arr[orig_indices].tolist(),
+            conf_threshold,
+            nms_threshold,
+        )
+        if len(indices) == 0:
+            continue
+        flat = np.array(indices).reshape(-1).tolist()
+        for local_i in flat:
+            kept.append(int(orig_indices[local_i]))
+
+    kept.sort(key=lambda idx: (-float(scores_arr[idx]), idx))
+    return kept
+
+
 class YOLOXOnnxDetector:
     """CPU-friendly YOLOX-Nano detector backed by ONNX Runtime or OpenCV DNN."""
 
@@ -154,16 +187,16 @@ class YOLOXOnnxDetector:
         h = np.clip(wh[:, 1], 1.0, float(fh) - y1)
 
         boxes_tlwh = np.stack([x1, y1, w, h], axis=1)
-        indices = cv2.dnn.NMSBoxes(
-            boxes_tlwh.tolist(),
-            scores_k.tolist(),
+        flat_indices = per_class_nms(
+            boxes_tlwh,
+            scores_k,
+            cls_k,
             self.conf_threshold,
             self.nms_threshold,
         )
-        if len(indices) == 0:
+        if not flat_indices:
             return []
 
-        flat_indices = np.array(indices).reshape(-1).tolist()
         detections: list[Detection] = []
         for idx in flat_indices:
             detections.append(

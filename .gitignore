@@ -38,8 +38,11 @@ Thumbs.db
 .env
 .env.*
 
-# Raw TrackEval dumps, large diagnostic videos/images & scratch files
+# Raw TrackEval dumps, large diagnostic videos/caches & temporary repro folders
 results/**/trackeval/
-results/low_conf_iou_ablation/diagnostics/*.mp4
+results/**/*.mp4
+results/**/yolox_detections_cache.json
+results/**/_repro_tmp/
+_repro_tmp/
 results/low_conf_iou_ablation/diagnostics/*.png
 scratch/

@@ -17,6 +17,12 @@ class KalmanConfig:
     min_position_std: float = 1.0
     min_velocity_std: float = 0.25
     min_meas_std: float = 1.0
+    # Confidence-adaptive NSA measurement noise scaling (opt-in; disabled by default)
+    use_nsa_conf: bool = False
+    nsa_conf_min: float = 0.05
+    nsa_noise_floor: float = 1.0
+    nsa_noise_scale: float = 4.0
+    nsa_conf_threshold: float | None = 0.50
 
 
 @dataclass(frozen=True)
@@ -73,6 +79,8 @@ class AssociationConfig:
     dup_init_ioa_thresh: float = 0.80
     # Isolated Stage-1a appearance crossing-hijack veto (0.0 = disabled by default)
     stage1a_refuse_thresh: float = 0.0
+    # Enforce same-class matching when both track and detection carry valid (>= 0) class IDs
+    enforce_class_match: bool = True
 
 
 @dataclass(frozen=True)
@@ -163,8 +171,8 @@ class TrackerConfig:
         )
 
     @classmethod
-    def v2_video(cls) -> "TrackerConfig":
-        """TrackGuard AI 2.0 video-upload preset (Original 2.0 + P1 guarded low-conf + P4 duplicate suppression)."""
+    def v2_video_baseline(cls) -> "TrackerConfig":
+        """Original uploaded-video baseline (2.0 + P1 guarded low-conf + P4 duplicate suppression)."""
         base = cls.v2()
         return replace(
             base,
@@ -179,6 +187,28 @@ class TrackerConfig:
                 dup_init_iou_thresh=0.38,
                 dup_init_sim_thresh=0.85,
                 dup_init_ioa_thresh=0.80,
+            ),
+        )
+
+    @classmethod
+    def v2_video_a6(cls) -> "TrackerConfig":
+        """Candidate B uploaded-video fallback (P1 + P4 + A6 Stage-1a appearance veto)."""
+        base = cls.v2_video_baseline()
+        return replace(
+            base,
+            association=replace(base.association, stage1a_refuse_thresh=0.65),
+        )
+
+    @classmethod
+    def v2_video(cls) -> "TrackerConfig":
+        """TrackGuard AI 2.0 uploaded-video default (Candidate E: P1 + P4 + A6 + low-conf NSA < 0.50)."""
+        base = cls.v2_video_a6()
+        return replace(
+            base,
+            kalman=replace(
+                base.kalman,
+                use_nsa_conf=True,
+                nsa_conf_threshold=0.50,
             ),
         )
 

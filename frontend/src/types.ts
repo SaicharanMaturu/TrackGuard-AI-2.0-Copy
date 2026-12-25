@@ -1,3 +1,7 @@
+export type WorkspaceView = "workspace" | "architecture";
+
+export type HealthConnectionState = "connecting" | "connected" | "disconnected";
+
 export interface TrajectoryPoint {
   frame: number;
   bbox: [number, number, number, number];
@@ -7,6 +11,7 @@ export interface TrajectoryPoint {
 
 export interface TrackSummary {
   track_id: number;
+  class_id?: number;
   class_name?: string;
   first_seen_frame: number;
   last_seen_frame: number;
@@ -30,6 +35,11 @@ export interface JobMetadata {
   cmc_fallbacks: number;
   detector_backend: string;
   total_tracks: number;
+  stage1a_refuse_thresh?: number;
+  use_nsa_conf?: boolean;
+  nsa_conf_threshold?: number | null;
+  low_conf_matched?: number;
+  low_conf_rejected?: number;
 }
 
 export interface TrackJobResponse {
@@ -40,6 +50,8 @@ export interface TrackJobResponse {
   total_frames: number;
   message: string;
   error: string | null;
+  created_at?: string;
+  completed_at?: string | null;
   original_video_url: string | null;
   annotated_video_url: string | null;
   metadata: JobMetadata | null;

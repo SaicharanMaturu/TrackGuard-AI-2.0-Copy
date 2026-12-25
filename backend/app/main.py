@@ -95,7 +95,7 @@ def health() -> dict:
         "ready": ready,
         "version": _V2_VERSION,
         "tracker": "TrackGuardTracker",
-        "tracker_mode": "v2_video_cmc_appearance_p1_p4",
+        "tracker_mode": "v2_video_cmc_appearance_p1_p4_a6_low_nsa",
         "detector": "yolox_nano_onnx",
         "detector_backend": detector.backend_name,
     }

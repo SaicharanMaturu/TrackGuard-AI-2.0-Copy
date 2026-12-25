@@ -1,4 +1,6 @@
-# TrackGuard AI — Final Verification Report
+# TrackGuard AI — Final Verification Report (Historical 1.0 Archive)
+
+> **Archive Notice:** This document records the initial **TrackGuard AI 1.0** Docker & WSL2 setup verification (`2026-12-23`, port `8080`). For the current **TrackGuard AI 2.0 (Candidate E + Phase 7 UI)** verification status, see [`docs/SUBMISSION_READINESS_REPORT.md`](SUBMISSION_READINESS_REPORT.md).
 
 **Verification Timestamp:** 2026-12-23 16:56 IST  
 **Repository:** `D:\Documents\Trackguard AI` (Branch: `main`, HEAD: `d0dc1fe`)  

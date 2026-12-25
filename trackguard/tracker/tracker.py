@@ -408,6 +408,12 @@ class TrackGuardTracker:
             if matched_conf_xyxy is not None:
                 d_xyxy = det.bbox_xyxy[None, :]
                 ious = compute_iou_matrix(d_xyxy, matched_conf_xyxy)[0]
+                if assoc_cfg.enforce_class_match and det.class_id >= 0:
+                    compat = np.array(
+                        [t.class_id < 0 or t.class_id == det.class_id for t in matched_confirmed],
+                        dtype=bool,
+                    )
+                    ious = np.where(compat, ious, 0.0)
                 best_idx = int(np.argmax(ious))
                 if float(ious[best_idx]) >= assoc_cfg.dup_init_iou_thresh:
                     best_trk = matched_confirmed[best_idx]
@@ -465,6 +471,7 @@ class TrackGuardTracker:
             summaries.append(
                 {
                     "track_id": t.track_id,
+                    "class_id": t.class_id,
                     "first_seen_frame": t.first_frame,
                     "last_seen_frame": t.last_frame,
                     "first_seen_sec": round((t.first_frame - 1) / fps_safe, 2)

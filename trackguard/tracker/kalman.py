@@ -85,10 +85,10 @@ class BoxKalmanFilter:
         next_cov = f @ cov @ f.T + q
         return next_mean, next_cov
 
-    def project(
-        self, mean: np.ndarray, cov: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Project state distribution to measurement space [cx, cy, w, h]."""
+    def _measurement_cov(
+        self, mean: np.ndarray, confidence: float | None = None
+    ) -> np.ndarray:
+        """Build 4x4 measurement noise covariance R, optionally scaled by confidence (NSA)."""
         w = max(float(mean[2]), 1.0)
         h = max(float(mean[3]), 1.0)
         std = np.array(
@@ -101,15 +101,41 @@ class BoxKalmanFilter:
             dtype=np.float64,
         )
         r = np.diag(np.square(std))
+        if self.cfg.use_nsa_conf and confidence is not None:
+            conf_val = float(confidence)
+            if not np.isfinite(conf_val):
+                conf_val = self.cfg.nsa_conf_min if (np.isnan(conf_val) or conf_val < 0.0) else 1.0
+            thresh = self.cfg.nsa_conf_threshold
+            if thresh is None or conf_val < float(thresh):
+                c = float(np.clip(conf_val, self.cfg.nsa_conf_min, 1.0))
+                nsa_factor = max(
+                    float(self.cfg.nsa_noise_floor)
+                    + float(self.cfg.nsa_noise_scale) * ((1.0 - c) ** 2),
+                    1e-4,
+                )
+                r = r * nsa_factor
+        return r
+
+    def project(
+        self, mean: np.ndarray, cov: np.ndarray, confidence: float | None = None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Project state distribution to measurement space [cx, cy, w, h]."""
+        r = self._measurement_cov(mean, confidence=confidence)
         proj_mean = self._H @ mean
         proj_cov = self._H @ cov @ self._H.T + r
         return proj_mean, proj_cov
 
     def update(
-        self, mean: np.ndarray, cov: np.ndarray, measurement_cxcywh: np.ndarray
+        self,
+        mean: np.ndarray,
+        cov: np.ndarray,
+        measurement_cxcywh: np.ndarray,
+        confidence: float | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Perform Kalman measurement update using Joseph form for stability."""
-        proj_mean, proj_cov = self.project(mean, cov)
+        r = self._measurement_cov(mean, confidence=confidence)
+        proj_mean = self._H @ mean
+        proj_cov = self._H @ cov @ self._H.T + r
         # Solve S * K^T = H * P  =>  K = P * H^T * S^{-1}
         kalman_gain = np.linalg.solve(proj_cov, self._H @ cov).T
         innovation = measurement_cxcywh - proj_mean
@@ -119,18 +145,6 @@ class BoxKalmanFilter:
         updated_mean[3] = max(updated_mean[3], 4.0)
 
         i_kh = np.eye(8, dtype=np.float64) - kalman_gain @ self._H
-        w = max(float(mean[2]), 1.0)
-        h = max(float(mean[3]), 1.0)
-        r = np.diag(
-            np.square(
-                [
-                    max(self.cfg.std_weight_meas * w, self.cfg.min_meas_std),
-                    max(self.cfg.std_weight_meas * h, self.cfg.min_meas_std),
-                    max(self.cfg.std_weight_meas * w, self.cfg.min_meas_std),
-                    max(self.cfg.std_weight_meas * h, self.cfg.min_meas_std),
-                ]
-            )
-        )
         updated_cov = i_kh @ cov @ i_kh.T + kalman_gain @ r @ kalman_gain.T
         # Enforce symmetry
         updated_cov = 0.5 * (updated_cov + updated_cov.T)

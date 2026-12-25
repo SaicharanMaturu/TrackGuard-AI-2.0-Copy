@@ -45,9 +45,9 @@ Although optical-flow RANSAC CMC accurately compensated global camera motion, gl
 
 ---
 
-## Case 3: Uploaded-Video Preset (`v2_video` / `P1 + P4`) — Stage-1a High-Confidence Priority Steal (`MOT17-05-FRCNN`)
+## Case 3: Uploaded-Video Baseline (`v2_video_baseline()` / `P1 + P4`) — Stage-1a High-Confidence Priority Steal (`MOT17-05-FRCNN`)
 
-- **Configuration:** Uploaded-Video Preset (`TrackerConfig.v2_video()` — CMC enabled, `P1` guarded low-conf + `P4` duplicate suppression enabled; evaluated in `6_P1_plus_P4` on `MOT17-05-FRCNN`)
+- **Configuration:** Uploaded-Video Baseline (`TrackerConfig.v2_video_baseline()` — CMC enabled, `P1` guarded low-conf + `P4` duplicate suppression enabled, prior to Phase 5F's A6 Stage-1a veto promotion; evaluated in `6_P1_plus_P4` on `MOT17-05-FRCNN`)
 - **Sequence & Camera:** `MOT17-05-FRCNN` (Handheld lateral-panning street camera, `640x480` at `14 FPS`)
 - **Ground-Truth Identity:** `GT 36` (child in white/pink, `52x126` px at Frame 305 -> `63x133` px at Frame 311)
 - **Frames:** Frame `305` (`ID 22`) -> Frame `311` (`ID 24`), **gap = 6 frames (`0.43 s`, well within `max_lost_seconds = 4.0 s`)**

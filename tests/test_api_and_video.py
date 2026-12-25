@@ -32,7 +32,7 @@ def test_health_endpoint() -> None:
         assert data["ready"] is True
         assert data["status"] == "ready"
         assert data["version"] == "2.0.0"
-        assert data["tracker_mode"] == "v2_video_cmc_appearance_p1_p4"
+        assert data["tracker_mode"] == "v2_video_cmc_appearance_p1_p4_a6_low_nsa"
         assert data["tracker"] == "TrackGuardTracker"
         assert app.state.detector.conf_threshold == 0.20
 
@@ -117,6 +117,9 @@ def test_end_to_end_real_sample_tracking_and_history() -> None:
             assert final_data["progress"] == 100
             assert final_data["metadata"]["total_frames"] == 28
             assert final_data["metadata"]["cmc_enabled"] is True
+            assert final_data["metadata"]["stage1a_refuse_thresh"] == 0.65
+            assert final_data["metadata"]["use_nsa_conf"] is True
+            assert final_data["metadata"]["nsa_conf_threshold"] == 0.50
             assert isinstance(final_data["tracks"], list)
             assert len(final_data["tracks"]) >= 1
 
@@ -173,3 +176,83 @@ def test_process_video_uses_v2_video_p1_p4_preset(tmp_path: Path, monkeypatch) -
     assert cfg.association.appearance_pass_a_weight == 0.0
     assert cfg.lifecycle.velocity_damp_after_sec is None
     assert cfg.lifecycle.velocity_damp_tau_sec is None
+    # Promoted Candidate E defaults inside v2_video()
+    assert cfg.association.stage1a_refuse_thresh == 0.65
+    assert cfg.kalman.use_nsa_conf is True
+    assert cfg.kalman.nsa_conf_threshold == 0.50
+
+
+def test_process_video_accepts_non_default_tracker_config_override(tmp_path: Path, monkeypatch) -> None:
+    import trackguard.video.processor as proc_mod
+
+    clip = tmp_path / "tiny_override.mp4"
+    _write_synthetic_video(clip, num_frames=4, fps=10.0)
+    out_a = tmp_path / "tiny_override_a.mp4"
+    out_b = tmp_path / "tiny_override_b.mp4"
+
+    captured_configs: list = []
+    real_tracker_cls = proc_mod.TrackGuardTracker
+
+    def _spy_tracker(*args, **kwargs):
+        captured_configs.append(kwargs.get("config") if "config" in kwargs else args[0])
+        return real_tracker_cls(*args, **kwargs)
+
+    class _DummyDetector:
+        backend_name = "dummy"
+
+        def detect(self, frame):
+            return []
+
+    monkeypatch.setattr(proc_mod, "TrackGuardTracker", _spy_tracker)
+
+    # Verify explicit rollback to Baseline A and Candidate B fallback work cleanly
+    res_a = proc_mod.process_video(
+        clip,
+        out_a,
+        detector=_DummyDetector(),
+        use_cmc=True,
+        tracker_config=proc_mod.TrackerConfig.v2_video_baseline(),
+    )
+    res_b = proc_mod.process_video(
+        clip,
+        out_b,
+        detector=_DummyDetector(),
+        use_cmc=True,
+        tracker_config=proc_mod.TrackerConfig.v2_video_a6(),
+    )
+
+    assert len(captured_configs) == 2
+    assert res_a["metadata"]["stage1a_refuse_thresh"] == 0.0
+    assert res_a["metadata"]["use_nsa_conf"] is False
+    assert res_b["metadata"]["stage1a_refuse_thresh"] == 0.65
+    assert res_b["metadata"]["use_nsa_conf"] is False
+    # Promoted default Candidate E in v2_video() and FRCNN benchmark presets remain intact
+    default_v2_video = proc_mod.TrackerConfig.v2_video()
+    assert default_v2_video.association.stage1a_refuse_thresh == 0.65
+    assert default_v2_video.kalman.use_nsa_conf is True
+    assert default_v2_video.kalman.nsa_conf_threshold == 0.50
+    assert proc_mod.TrackerConfig().association.stage1a_refuse_thresh == 0.0
+    assert proc_mod.TrackerConfig().kalman.use_nsa_conf is False
+    assert proc_mod.TrackerConfig.v2().association.stage1a_refuse_thresh == 0.0
+    assert proc_mod.TrackerConfig.v2().kalman.use_nsa_conf is False
+
+
+def test_docker_build_hygiene_and_gateway_routing() -> None:
+    root = Path(__file__).resolve().parent.parent
+    dockerignore = (root / ".dockerignore").read_text(encoding="utf-8")
+    for required_ignore in ("data/", "results/", "models/", "frontend/node_modules/", ".git/"):
+        assert required_ignore in dockerignore
+
+    fe_df = (root / "frontend" / "Dockerfile").read_text(encoding="utf-8")
+    assert "package-lock.json" in fe_df
+    assert "npm ci" in fe_df
+    assert (root / "frontend" / "package-lock.json").exists()
+
+    nginx_conf = (root / "gateway" / "nginx.conf").read_text(encoding="utf-8")
+    for route in ("location = /health", "location /track", "location /samples", "location /"):
+        assert route in nginx_conf
+    assert "proxy_pass http://tracker:8000" in nginx_conf
+    assert "proxy_pass http://frontend:80" in nginx_conf
+
+    compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+    assert '"8081:80"' in compose

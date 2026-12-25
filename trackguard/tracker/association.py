@@ -21,6 +21,16 @@ from trackguard.tracker.track import Track
 INVALID_COST = 1e6
 
 
+def _class_compatibility_mask(
+    tracks: list[Track],
+    detections: list[Detection],
+) -> np.ndarray:
+    """Return boolean (N, M) mask permitting pairs that share a valid class ID (>= 0)."""
+    t_cls = np.array([t.class_id for t in tracks], dtype=np.int64)[:, None]
+    d_cls = np.array([d.class_id for d in detections], dtype=np.int64)[None, :]
+    return (t_cls < 0) | (d_cls < 0) | (t_cls == d_cls)
+
+
 @dataclass(frozen=True)
 class MatchRecord:
     """Details of a single accepted track-detection assignment."""
@@ -87,16 +97,20 @@ def build_cost_matrix(
         + config.scale_weight * scale_cost_mat
     )
 
-    # Hard geometric gating:
-    # A pairing is admissible only if scale is compatible AND either IoU meets the gate
-    # (within max center distance) or, when strict_iou_only is False, centers are very close.
+    # Hard geometric (and optional class compatibility) gating:
+    # A pairing is admissible only if scale is compatible, classes match (when valid >= 0),
+    # and either IoU meets the gate (within max center distance) or centers are very close.
     min_iou = config.min_iou_gate if min_iou_override is None else min_iou_override
     scale_ok = scale_ratio_mat <= config.max_scale_ratio_gate
     iou_ok = (iou_mat >= min_iou) & (dist_mat <= config.max_center_dist_gate)
     near_center_ok = False if strict_iou_only else (dist_mat <= (0.5 * config.max_center_dist_gate))
     cost_ok = raw_cost <= config.max_cost_gate
+    if config.enforce_class_match:
+        class_ok = _class_compatibility_mask(tracks, detections)
+    else:
+        class_ok = np.ones((n, m), dtype=bool)
 
-    valid_mask = scale_ok & (iou_ok | near_center_ok) & cost_ok
+    valid_mask = class_ok & scale_ok & (iou_ok | near_center_ok) & cost_ok
     gated_cost = np.where(valid_mask, raw_cost, INVALID_COST)
     return gated_cost, raw_cost, iou_mat, dist_mat, scale_ratio_mat
 
@@ -273,8 +287,16 @@ def associate_lost_tracks(
 
         sub_sim = sim_mat[np.ix_(rem_t, rem_d)]
         sub_valid = valid_sim[np.ix_(rem_t, rem_d)]
+        if config.enforce_class_match:
+            sub_class_ok = _class_compatibility_mask(
+                [tracks[i] for i in rem_t],
+                [detections[j] for j in rem_d],
+            )
+        else:
+            sub_class_ok = np.ones((len(rem_t), len(rem_d)), dtype=bool)
         allowed = (
-            sub_valid
+            sub_class_ok
+            & sub_valid
             & (sub_sim >= config.appearance_accept_thresh)
             & (dist_h <= reach[:, None])
             & (h_ratio <= config.appearance_max_scale_ratio)

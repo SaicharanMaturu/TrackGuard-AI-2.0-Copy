@@ -1,0 +1,43 @@
+# Git, IDE & virtual environments
+.git/
+.gitignore
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.pdf
+
+# Python caches & tests
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+tests/
+
+# MOT17 datasets, external eval repos, local weights & experiment dumps
+data/
+third_party/
+models/
+results/
+experiments/
+scripts/
+docs/
+evidence/
+scratch/
+/*.md
+
+# Runtime storage (created/mounted cleanly in container)
+backend/storage/uploads/
+backend/storage/outputs/
+backend/storage/*
+
+# Frontend local artifacts (rebuilt cleanly via npm ci inside container)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+.npm-cache/

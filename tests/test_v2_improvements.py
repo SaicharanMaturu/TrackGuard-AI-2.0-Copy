@@ -212,6 +212,16 @@ def test_default_config_remains_1_0_while_v2_preset_enables_all_improvements() -
     assert cfg_vid.association.appearance_far_abs_dist is False
     assert cfg_vid.lifecycle.velocity_damp_after_sec is None
     assert cfg_vid.lifecycle.velocity_damp_tau_sec is None
+    # Promoted Candidate E (A6 + low-conf NSA < 0.50) with preserved baseline & B fallback
+    assert cfg_vid.association.stage1a_refuse_thresh == 0.65
+    assert cfg_vid.kalman.use_nsa_conf is True
+    assert cfg_vid.kalman.nsa_conf_threshold == 0.50
+    cfg_vid_base = TrackerConfig.v2_video_baseline()
+    assert cfg_vid_base.association.stage1a_refuse_thresh == 0.0
+    assert cfg_vid_base.kalman.use_nsa_conf is False
+    cfg_vid_b = TrackerConfig.v2_video_a6()
+    assert cfg_vid_b.association.stage1a_refuse_thresh == 0.65
+    assert cfg_vid_b.kalman.use_nsa_conf is False
 
 
 def test_p2_stage1b_pass_a_recency_and_pass_b_proximity_tiebreak() -> None:
@@ -433,7 +443,9 @@ def test_p4_step4_suppresses_duplicates_without_blocking_new_pedestrians() -> No
 def test_stage1a_appearance_veto_blocks_crossing_hijack_and_preserves_baselines() -> None:
     assert TrackerConfig().association.stage1a_refuse_thresh == 0.0
     assert TrackerConfig.v2().association.stage1a_refuse_thresh == 0.0
-    assert TrackerConfig.v2_video().association.stage1a_refuse_thresh == 0.0
+    assert TrackerConfig.v2_video_baseline().association.stage1a_refuse_thresh == 0.0
+    assert TrackerConfig.v2_video_a6().association.stage1a_refuse_thresh == 0.65
+    assert TrackerConfig.v2_video().association.stage1a_refuse_thresh == 0.65
 
     cand = TrackerConfig.v2_candidate()
     assert cand.association.stage1a_refuse_thresh == 0.65

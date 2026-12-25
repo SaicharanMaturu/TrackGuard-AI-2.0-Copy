@@ -92,3 +92,46 @@ def test_tracker_with_cmc_preserves_id_across_camera_pan() -> None:
     res2 = tracker.step([det2], frame_idx=2, frame=panned)
     assert len(res2) == 1
     assert res2[0].track_id == tid
+
+
+def test_cmc_reset_clears_cached_points_and_restarts_cleanly() -> None:
+    rng = np.random.default_rng(7)
+    noise = rng.integers(0, 255, size=(360, 640), dtype=np.uint8)
+    base = cv2.cvtColor((cv2.GaussianBlur(noise, (0, 0), 2.5) * 2).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    warp1 = np.array([[1.0, 0.0, 6.0], [0.0, 1.0, -2.0]], dtype=np.float32)
+    f2 = cv2.warpAffine(base, warp1, (640, 360), borderMode=cv2.BORDER_REFLECT)
+    f3 = cv2.warpAffine(f2, warp1, (640, 360), borderMode=cv2.BORDER_REFLECT)
+
+    cmc = CameraMotionEstimator(CMCConfig(enabled=True, process_width=640, fast_mode=True))
+    cmc.estimate(base, foreground_boxes_tlwh=[])
+    _, info2 = cmc.estimate(f2, foreground_boxes_tlwh=[])
+    assert info2["used_fallback"] is False
+    assert cmc._prev_pts is not None
+
+    _, info3 = cmc.estimate(f3, foreground_boxes_tlwh=[])
+    assert info3["used_fallback"] is False
+    assert info3["reused_features"] is True
+    assert cmc._frames_since_reseed >= 1
+
+    # Reset must clear every temporal buffer immediately (including fast_mode point cache)
+    cmc.reset()
+    assert cmc._prev_gray is None
+    assert cmc._prev_mask is None
+    assert cmc._prev_pts is None
+    assert cmc._frames_since_reseed == 0
+
+    # Subsequent independent sequence must re-initialize on first frame then track accurately
+    new_base = _make_textured_frame(320, 240, seed=99)
+    new_shift = np.array([[1.0, 0.0, -7.0], [0.0, 1.0, 3.0]], dtype=np.float32)
+    new_next = cv2.warpAffine(new_base, new_shift, (320, 240), borderMode=cv2.BORDER_REFLECT)
+
+    aff_init, info_init = cmc.estimate(new_base, foreground_boxes_tlwh=[])
+    assert info_init["used_fallback"] is True
+    assert info_init["reason"] == "initial_frame"
+    assert np.allclose(aff_init, np.eye(2, 3))
+
+    aff_next, info_next = cmc.estimate(new_next, foreground_boxes_tlwh=[])
+    assert info_next["used_fallback"] is False
+    assert info_next["reused_features"] is False
+    assert pytest.approx(aff_next[0, 2], abs=1.5) == -7.0
+    assert pytest.approx(aff_next[1, 2], abs=1.5) == 3.0
