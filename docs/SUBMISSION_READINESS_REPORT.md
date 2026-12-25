@@ -25,16 +25,14 @@
 - **`npm run build` (`tsc && vite build`):** **PASS** (`43` modules transformed in `689 ms`; `dist/index.html 1.27 kB`, CSS `39.94 kB`, JS `227.69 kB`).
 - **`pytest -v`:** **PASS — `49 passed, 1 warning in 5.92s`** across all 8 test suites (`test_api_and_video.py`, `test_class_aware.py`, `test_cmc.py`, `test_eval_yolox_dev.py`, `test_low_conf_association.py`, `test_low_conf_guard.py`, `test_tracker.py`, `test_v2_improvements.py`).
 
+### Live E2E Docker Verification (`http://localhost:8081`, `trackguard2-gateway` / `tracker` / `frontend`)
+- **Container Status:** **PASS** — `docker compose ps` shows `trackguard2-frontend` (`Up`), `trackguard2-gateway` (`Up`, `0.0.0.0:8081->80/tcp`), and `trackguard2-tracker` (`Up (healthy)`, `8000/tcp`) on Docker Engine `29.10.2`.
+- **`GET http://localhost:8081/health`:** **PASS** — Returned `{"status":"ready","ready":true,"version":"2.0.0","tracker":"TrackGuardTracker","tracker_mode":"v2_video_cmc_appearance_p1_p4_a6_low_nsa","detector":"yolox_nano_onnx","detector_backend":"onnxruntime"}`.
+- **Full Browser Workflow on `:8081` (`samples/mot17_05_moving_8s.mp4`, `job_id=3a62a53caab4`):** **PASS** — Multipart upload -> `POST /track` (`202`) -> live progress -> completed `112/112` frames in `3.47s` (`32.25 FPS`, `13` confirmed IDs across `person, car, bicycle`, `82/112` CMC compensated frames + `30` fallbacks, `71` P1 matches / `345` filtered) -> Hero & `Side-by-Side Sync` playback -> `Download MP4` (`trackguard_3a62a53caab4_cmc.mp4`, `1,147,188` bytes) -> Category filter, Timeline sync, Registry search/sort, `JSON` (`105,210` B) / `CSV` (`705` B) exports, Trajectory zoom/reset, SelectedTrackPanel `#3`, and `ArchitectureView` with **0 console errors** and **0 page errors** (`docker logs` confirmed clean `200`/`206` responses).
+
 ### Sterile Fresh-Clone Verification (`D:\temp\tg_fresh_clone` cloned from `cae5103`)
 - **`npm ci --no-audit --no-fund && npx tsc --noEmit && npm run build`:** **PASS** (`added 68 packages in 5s`, `0` TS errors, `vite build` `656 ms`).
 - **`pytest -v`:** **PASS — `49 passed, 1 warning in 10.37s`** (including automatic fetch of `models/yolox_nano.onnx` during end-to-end sample tracking).
-
-### Live E2E Browser Verification (Pre-Freeze Local Stack: `uvicorn :8000` + `vite :5173`, `Job 7f1b7693b640`)
-- Verified live `/health`, `GET /samples`, invalid upload rejection, `mode="cmc"` sample completion (`112/112` frames, `7.25s`, `15.45 FPS`, `13` tracks, `30` CMC fallbacks, `71` P1 matches / `345` filtered), hero & synchronized `Side-by-Side Sync` playback, `Download MP4`, `JSON`/`CSV` exports, search/filter/sort, Timeline/Registry/Trajectory/SelectedTrack sync, `ArchitectureView`, and `0` horizontal overflow at `1440×900`, `1366×768`, `768×1024`, and `390×844` (`0` console errors).
-
-### Docker Verification Status
-- **Current Session Status:** **BLOCKED (Daemon Stopped)** — `docker --version` (`29.10.2`) and `docker compose version` (`v5.8.1`) are installed on `D:\Program Files\Docker`, and `WSL 2` (`Ubuntu`) is installed, **but `com.docker.service` is `Stopped` and `npipe:////./pipe/dockerDesktopLinuxEngine` is unavailable** in this non-elevated session (launching `Docker Desktop.exe` did not bring up the privileged service automatically).
-- **Important Honesty Note:** No live `docker compose up --build -d` test was run *after* the Phase 7 UI redesign commit `cae5103`. The most recent passing Docker Compose build + `:8081` live container smoke test occurred in **Phase 5F** (backend `Candidate E` + previous `App.tsx`).
 
 ---
 
@@ -59,11 +57,8 @@
 
 ## 4. Exact Manual Actions Required Before Submission
 
-1. **Start Docker Desktop & Run One Final Container Check (Recommended):**
-   - Launch **Docker Desktop** manually (approve Windows UAC if prompted so `com.docker.service` & `dockerDesktopLinuxEngine` start).
-   - Run `docker compose up --build -d` inside `D:\Documents\TrackGuard AI 2.0`, open `http://localhost:8081` to visually verify the new Phase 7 UI inside the Nginx/Docker container, run `mot17_05_moving_8s.mp4`, and stop cleanly (`docker compose down`) when done.
-2. **Record the 5–8 Minute Walkthrough Video (`10` Rubric Points):**
+1. **Record & Upload the 5–8 Minute Walkthrough Video (`10` Rubric Points):**
    - Follow [`docs/walkthrough_script.md`](walkthrough_script.md) to record a 5–8 minute screen capture with voiceover demonstrating `docker compose up --build -d` at `http://localhost:8081`, invalid upload + sample run, Phase 7 video player/comparison/analytics, `ArchitectureView`, code walkthrough, MOT17 FRCNN + YOLOX metrics, ID-switch cases, and limitations.
    - Upload the video as unlisted (no login required) and include its share link in your RSKD submission form.
-3. **Verify Private Repository Access (`SaicharanMaturu/TrackGuard-AI-2.0-Copy`):**
-   - Ensure the private GitHub repository URL and collaborator access match RSKD Labs' submission instructions (and merge/copy to `TrackGuard-AI-2.0` if required by your target repo name).
+2. **Verify Private Repository Access (`SaicharanMaturu/TrackGuard-AI-2.0-Copy`):**
+   - Ensure RSKD Labs evaluators have read access to `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git` (branch `trackguard-2.0`) per your submission form.

@@ -24,6 +24,8 @@ All three primary cases below come directly from TrackGuard AI 2.0 tracking outp
 ### Root Cause
 In `trackguard/tracker/tracker.py` (`TrackGuardTracker.step`), confirmed tracks with `time_since_update <= 1` go through **Stage 1a** (`associate_tracks_to_detections`), which uses purely geometric cost (`iou_weight=0.65`, `center_dist_weight=0.25`, `scale_weight=0.10`) without consulting the HSV clothing-colour similarity stored on `Track.appearance_hist`. Because `ID 19` matched `GT 89` continuously (`time_since_update == 0`), Stage 1b's appearance veto (`0.75`) never triggered to reject the identity swap during the crossing.
 
+- **Whether Improved Configuration Addresses This Case:** **Partially / Substantially Addressed.** Enabling Stage-1a appearance vetoing (`A6`, `stage1a_refuse_thresh = 0.65` in `v2_candidate()` and promoted `v2_video()`) vetoes clothing-mismatched active steals, reducing held-out `MOT17-04` ID switches from `32` (`v2()`) to `29` (`v2_candidate()`). Remaining residual swaps occur only when two pedestrians wear nearly identical colors (`sim >= 0.65`).
+
 ---
 
 ## Case 2: Held-Out Moving Camera — Foreground Occlusion & Stage-1a Swap (`MOT17-11-FRCNN`)
@@ -43,6 +45,8 @@ In `trackguard/tracker/tracker.py` (`TrackGuardTracker.step`), confirmed tracks 
 ### Root Cause
 Although optical-flow RANSAC CMC accurately compensated global camera motion, global 2D affine compensation cannot separate crossing foreground people. Two Stage-1a interactions caused the switch: (1) high-confidence threshold `min_det_confidence = 0.50` skipped `GT 14`'s `0.92`-IoU low-confidence box at Frame 315, and (2) Stage 1a (`associate_tracks_to_detections`) does not enforce an HSV appearance consistency check, allowing active track `ID 10` to transfer onto an differently dressed passerby (`GT 25`) without freezing or coasting `ID 10` for Stage-1b appearance recovery.
 
+- **Whether Improved Configuration Addresses This Case:** **Addressed Directly.** Adding `stage1a_refuse_thresh = 0.65` (`A6`) rejects white-shirt-to-dark-jacket active Stage-1a transfers, driving held-out `MOT17-11` ID switches down by `35.4%` (`48 -> 31`) and raising `MOT17-11` HOTA from `45.59` to `52.93`; in `v2_video()` (Candidate E), guarded `P1` Stage-3b recovery can also preserve tracks whose confidence dips into `[0.20, 0.50)`.
+
 ---
 
 ## Case 3: Uploaded-Video Baseline (`v2_video_baseline()` / `P1 + P4`) — Stage-1a High-Confidence Priority Steal (`MOT17-05-FRCNN`)
@@ -61,6 +65,8 @@ Although optical-flow RANSAC CMC accurately compensated global camera motion, gl
 
 ### Root Cause & Engineering Insight
 Because `Stage 1a` matches high-confidence detections strictly before `Stage 3b` (`P1`), an active track whose target momentarily dips to `[0.20, 0.50)` can still be claimed in Stage 1a by an overlapping high-confidence neighbor without checking HSV clothing similarity. Note that this is a genuine **active-track identity switch** (`gap = 0.43 s`, both `ID 22` and `GT 36` continuously present), distinct from track expiration after `max_lost_seconds = 4.0 s`.
+
+- **Whether Improved Configuration Addresses This Case:** **Directly Addressed by Promoting Candidate E (`v2_video()`).** Promoting `A6` (`stage1a_refuse_thresh = 0.65`) into `v2_video()` vetoes contrasting high-confidence neighbor steals in Stage 1a so guarded `P1` Stage-3b + low-conf `NSA (< 0.50)` retains identity continuity cleanly (cutting combined MOT17-dev `YOLOX-Nano` IDSW from `175` to `144` and raising HOTA from `30.34` to `32.99`, plus `test_stage1a_appearance_veto_blocks_crossing_hijack_and_preserves_baselines`).
 
 ---
 

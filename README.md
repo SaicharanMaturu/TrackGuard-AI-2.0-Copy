@@ -192,14 +192,27 @@ Following held-out 2.0 FRCNN verification, two configuration paths were cleanly 
 | **`D` (`A6 + unrestricted NSA`)** | 32.95 | 29.58 | **36.91** | 42.25 | 34.30 | 150 | 340 | 28.78 | 10.80 |
 | **`E` (Promoted `v2_video()`: `A6 + NSA < 0.50`)** | **32.99** | **29.67** | 36.87 | **42.65** | **34.33** | 144 | 347 | 29.10 | 10.84 |
 
+#### NSA Confidence Threshold Sensitivity (`YOLOX-Nano` MOT17-Dev, `A6 = 0.65` Fixed)
+
+*(Verified against [`results/v2/phase5d_nsa_sensitivity/phase5d_sensitivity.json`](results/v2/phase5d_nsa_sensitivity/phase5d_sensitivity.json))*
+
+| Configuration | HOTA | IDF1 | MOTA | IDSW | Selection Rationale |
+|---|---:|---:|---:|---:|---|
+| `B`: A6 only (`NSA off`) | 31.96 | 41.49 | 34.25 | **140** | Candidate B fallback (lowest IDSW/Frag) |
+| `E`: NSA threshold `0.40` | 32.21 | 42.09 | 34.26 | 144 | Partial gain |
+| `E`: NSA threshold `0.45` | 32.97 | **42.66** | 34.30 | 145 | Plateau start |
+| **`E`: NSA threshold `0.50`** | **32.99** | 42.65 | **34.33** | 144 | **Selected: stable plateau center matching `min_det_confidence = 0.50`** |
+| `E`: NSA threshold `0.55` | 32.99 | 42.65 | 34.33 | 143 | Plateau upper edge |
+| `E`: NSA threshold `0.60` | **33.34** | **43.45** | **34.35** | 148 | Higher IDSW (`148`) |
+
 ---
 
 ## 7. Identity-Switch Evidence
 
 Three GT-verified TrackGuard 2.0 ID-switch cases are documented with side-by-side visuals in [`evidence/id_switch_summary.md`](evidence/id_switch_summary.md):
-1. **Case 1 (`MOT17-04-FRCNN`, `v2()`, F36 -> F53, `GT 85`: `ID 19 -> ID 31`):** Stage-1a geometry-only match locked `ID 19` onto overlapping `GT 89` during `GT 85`'s crossing dip ([image](evidence/id_switch_examples/case1_mot17_04_gt85_id19_to_31.png)).
-2. **Case 2 (`MOT17-11-FRCNN`, `v2()`, F314 -> F338, `GT 14`: `ID 10 -> ID 24`):** Fast CMC tracked cleanly (`0.236 px`), but `GT 14` fell `< 0.50` while a passerby triggered a Stage-1a geometric transfer ([image](evidence/id_switch_examples/case2_mot17_11_gt14_id10_to_24.png)).
-3. **Case 3 (`MOT17-05-FRCNN`, pre-Phase-5F `v2_video_baseline()` / `P1 + P4`, F305 -> F311, `GT 36`: `ID 22 -> ID 24`):** High-confidence Stage-1a stole `ID 22` onto neighbor `GT 33` at F306 before P1 Stage 3b could execute—directly motivating Candidate E's A6 (`0.65`) promotion ([image](evidence/id_switch_examples/case3_mot17_05_gt36_id22_to_24.png)).
+1. **Case 1 (`MOT17-04-FRCNN`, `v2()`, F36 -> F53, `GT 85`: `ID 19 -> ID 31`):** Stage-1a geometry-only match locked `ID 19` onto overlapping `GT 89` during `GT 85`'s crossing dip ([image](evidence/id_switch_examples/case1_mot17_04_gt85_id19_to_31.png)). *Improvement effect:* Adding `A6 = 0.65` in `v2_candidate()` & `v2_video()` reduces held-out `MOT17-04` ID switches from `32` to `29`.
+2. **Case 2 (`MOT17-11-FRCNN`, `v2()`, F314 -> F338, `GT 14`: `ID 10 -> ID 24`):** Fast CMC tracked cleanly (`0.236 px`), but `GT 14` fell `< 0.50` while a passerby triggered a Stage-1a geometric transfer ([image](evidence/id_switch_examples/case2_mot17_11_gt14_id10_to_24.png)). *Improvement effect:* `A6 = 0.65` directly blocks clothing-mismatched Stage-1a hijacks, reducing held-out `MOT17-11` ID switches from `48` to `31`.
+3. **Case 3 (`MOT17-05-FRCNN`, `v2_video_baseline()` / `P1 + P4`, F305 -> F311, `GT 36`: `ID 22 -> ID 24`):** High-confidence Stage-1a stole `ID 22` onto neighbor `GT 33` at F306 before P1 Stage 3b could execute—directly motivating Candidate E's A6 (`0.65`) promotion ([image](evidence/id_switch_examples/case3_mot17_05_gt36_id22_to_24.png)). *Improvement effect:* Candidate E's Stage-1a A6 veto suppresses mismatched high-confidence swaps so guarded P1 Stage 3b can retain low-confidence continuity (`dev IDSW 175 -> 144`).
 
 ---
 
@@ -251,7 +264,7 @@ Completed `GET /track/<job_id>` metadata fields emitted by Candidate E (observed
     "fps": 14.0,
     "total_frames": 112,
     "duration_sec": 8.0,
-    "processing_fps": 26.34,
+    "processing_fps": 32.25,
     "tracker_mode": "improved_cmc",
     "cmc_enabled": true,
     "cmc_fallbacks": 30,
@@ -277,7 +290,7 @@ Completed `GET /track/<job_id>` metadata fields emitted by Candidate E (observed
 ### One-Command Docker Startup
 
 ```bash
-git clone <private-repo-url> trackguard-ai-2.0
+git clone -b trackguard-2.0 https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git trackguard-ai-2.0
 cd trackguard-ai-2.0
 docker compose up --build -d
 ```
