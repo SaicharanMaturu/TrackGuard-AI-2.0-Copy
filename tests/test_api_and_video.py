@@ -2,14 +2,32 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
 import cv2
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
+import backend.app.main as main_mod
+from backend.app.job_manager import JobManager, TrackJob
 from backend.app.main import app
+
+
+@pytest.fixture(autouse=True)
+def _isolate_api_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep API tests isolated inside tmp_path so backend/storage remains clean."""
+    monkeypatch.setattr(main_mod, "STORAGE_DIR", tmp_path / "api_storage")
+    app.state.job_manager = None
+    app.state.ready = False
+    yield
+    jm = getattr(app.state, "job_manager", None)
+    if jm is not None:
+        jm.shutdown()
+    app.state.job_manager = None
+    app.state.ready = False
 
 
 def _write_synthetic_video(path: Path, num_frames: int, fps: float, size: tuple[int, int] = (160, 120)) -> None:
@@ -256,3 +274,127 @@ def test_docker_build_hygiene_and_gateway_routing() -> None:
 
     compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
     assert '"8081:80"' in compose
+
+
+def test_job_manager_persists_completed_recovers_interrupted_and_cleans_raw(tmp_path: Path) -> None:
+    class _DummyDetector:
+        backend_name = "dummy"
+
+        def detect(self, frame):
+            return []
+
+    jobs_dir = tmp_path / "jobs"
+    outputs_dir = tmp_path / "outputs"
+    uploads_dir = tmp_path / "uploads"
+    jobs_dir.mkdir(parents=True, exist_ok=True)
+    outputs_dir.mkdir(parents=True, exist_ok=True)
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+    done_in = uploads_dir / "done_in.mp4"
+    done_out = outputs_dir / "donejob123456_annotated.mp4"
+    done_in.write_bytes(b"in")
+    done_out.write_bytes(b"out")
+
+    (jobs_dir / "donejob123456.json").write_text(
+        json.dumps(
+            {
+                "job_id": "donejob123456",
+                "input_path": str(done_in),
+                "output_path": str(done_out),
+                "use_cmc": True,
+                "status": "completed",
+                "progress": 100,
+                "processed_frames": 10,
+                "total_frames": 10,
+                "message": "Completed",
+                "error": None,
+                "created_at": "2026-12-26T00:00:01+00:00",
+                "completed_at": "2026-12-26T00:00:02+00:00",
+                "metadata": {"total_tracks": 1, "total_frames": 10},
+                "tracks": [{"track_id": 1, "first_seen_frame": 1, "last_seen_frame": 10}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    interrupted_out = outputs_dir / "deadjob123456_annotated.mp4"
+    interrupted_raw = outputs_dir / "deadjob123456_annotated.raw.mp4"
+    interrupted_out.write_bytes(b"partial")
+    interrupted_raw.write_bytes(b"rawtemp")
+    (jobs_dir / "deadjob123456.json").write_text(
+        json.dumps(
+            {
+                "job_id": "deadjob123456",
+                "input_path": str(uploads_dir / "dead_in.mp4"),
+                "output_path": str(interrupted_out),
+                "use_cmc": True,
+                "status": "processing",
+                "progress": 42,
+                "processed_frames": 5,
+                "total_frames": 10,
+                "message": "Tracking frame 5/10...",
+                "error": None,
+                "created_at": "2026-12-26T00:00:03+00:00",
+                "completed_at": None,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    jm = JobManager(detector=_DummyDetector(), storage_dir=tmp_path)
+    try:
+        restored = jm.get_job("donejob123456")
+        assert restored is not None
+        assert restored.status == "completed"
+        payload = jm.serialize_job(restored)
+        assert payload["annotated_video_url"] == "/track/donejob123456/video"
+        assert payload["tracks"] == [{"track_id": 1, "first_seen_frame": 1, "last_seen_frame": 10}]
+
+        interrupted = jm.get_job("deadjob123456")
+        assert interrupted is not None
+        assert interrupted.status == "failed"
+        assert interrupted.error is not None and "interrupted" in interrupted.error.lower()
+        assert not interrupted_raw.exists()
+        assert not interrupted_out.exists()
+        assert jm.get_job("../escape") is None
+    finally:
+        jm.shutdown()
+
+
+def test_job_manager_prunes_oldest_jobs_above_limit(tmp_path: Path) -> None:
+    class _DummyDetector:
+        backend_name = "dummy"
+
+        def detect(self, frame):
+            return []
+
+    jm = JobManager(detector=_DummyDetector(), storage_dir=tmp_path, max_stored_jobs=2)
+    try:
+        with jm._lock:
+            for idx in range(3):
+                jid = f"job{idx:04d}"
+                in_p = jm.uploads_dir / f"{jid}.mp4"
+                out_p = jm.outputs_dir / f"{jid}_annotated.mp4"
+                in_p.write_bytes(b"in")
+                out_p.write_bytes(b"out")
+                j = TrackJob(
+                    job_id=jid,
+                    input_path=in_p,
+                    output_path=out_p,
+                    use_cmc=True,
+                    status="completed",
+                    progress=100,
+                    created_at=f"2026-12-26T00:00:0{idx}+00:00",
+                )
+                jm._jobs[jid] = j
+                jm._persist_job_locked(j)
+            jm._prune_old_jobs_locked()
+
+        assert jm.get_job("job0000") is None
+        assert not (jm.uploads_dir / "job0000.mp4").exists()
+        assert not (jm.outputs_dir / "job0000_annotated.mp4").exists()
+        assert not (jm.jobs_dir / "job0000.json").exists()
+        assert jm.get_job("job0001") is not None
+        assert jm.get_job("job0002") is not None
+    finally:
+        jm.shutdown()

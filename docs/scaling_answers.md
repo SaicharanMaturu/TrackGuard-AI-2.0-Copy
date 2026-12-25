@@ -14,7 +14,7 @@ From 20 to 500 targets ($25\times$), data association (`associate_tracks_to_dete
 
 ## Question 2 — Forty Simultaneous Camera Streams
 
-Supporting 40 cameras at 15 FPS requires $600\text{ FPS}$ aggregate throughput ($1.67\text{ ms/frame}$ budget). On our 16-thread CPU, one uploaded-video stream (`YOLOX-Nano + Fast CMC + TrackGuard 2.0`) runs at `32.14 FPS` on 8 s `MOT17-05` (`18.0–18.6 FPS` on 1080p street video), so naive per-stream execution saturates CPU cores well before 40 streams.
+Supporting 40 cameras at 15 FPS requires $600\text{ FPS}$ aggregate throughput ($1.67\text{ ms/frame}$ budget). On our 16-thread CPU, one uploaded-video stream (`YOLOX-Nano + Fast CMC + Candidate E`) runs at `32.25–36.93 FPS` on 8 s `MOT17-05` (`28.72 FPS` on `960x540` `MOT17-09`), so naive per-stream execution saturates CPU cores well before 40 streams.
 
 **Proposed architecture:** Share one read-only ONNX Runtime detector model session (or thread-pinned inference worker pool) across streams, batching resized $416 \times 416$ frames ($B = 8$–$16$) and/or quantizing to INT8/OpenVINO to amortize inference overhead. Each `camera_id` keeps a strictly ordered, isolated tracker state machine (`BoxKalmanFilter`, `CameraMotionEstimator._prev_gray`, `TrackGuardTracker.tracks`, and ID counter) because out-of-order frames corrupt optical flow and velocity estimates. Isolate slow cameras using per-stream bounded queues (capacity 2–3 frames, drop-oldest backpressure), worker timeouts, and health counters so one lagging RTSP decoder cannot stall healthy streams. *Trade-off:* frame dropping under load preserves system latency at the expense of coarser temporal updates on the overloaded stream.
 

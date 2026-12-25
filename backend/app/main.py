@@ -33,6 +33,7 @@ logging.basicConfig(
 logger = logging.getLogger("trackguard.api")
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB safety cap
+MAX_STORED_JOBS = int(os.getenv("TRACKGUARD_MAX_STORED_JOBS", "50"))
 STORAGE_DIR = Path(os.getenv("TRACKGUARD_STORAGE_DIR", str(ROOT / "backend" / "storage")))
 SAMPLES_DIR = ROOT / "samples"
 MODEL_PATH = Path(os.getenv("TRACKGUARD_MODEL_PATH", str(ROOT / "models" / "yolox_nano.onnx")))
@@ -45,7 +46,11 @@ def _init_services(app: FastAPI) -> None:
     # while Stage 1 association and new track creation remain gated at min_det_confidence=0.50.
     detector = YOLOXOnnxDetector(model_path=MODEL_PATH, conf_threshold=0.20)
     app.state.detector = detector
-    app.state.job_manager = JobManager(detector=detector, storage_dir=STORAGE_DIR)
+    app.state.job_manager = JobManager(
+        detector=detector,
+        storage_dir=STORAGE_DIR,
+        max_stored_jobs=MAX_STORED_JOBS,
+    )
     app.state.ready = True
 
 

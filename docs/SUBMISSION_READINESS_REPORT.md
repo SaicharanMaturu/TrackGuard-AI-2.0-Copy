@@ -60,5 +60,5 @@
 1. **Record & Upload the 5–8 Minute Walkthrough Video (`10` Rubric Points):**
    - Follow [`docs/walkthrough_script.md`](walkthrough_script.md) to record a 5–8 minute screen capture with voiceover demonstrating `docker compose up --build -d` at `http://localhost:8081`, invalid upload + sample run, Phase 7 video player/comparison/analytics, `ArchitectureView`, code walkthrough, MOT17 FRCNN + YOLOX metrics, ID-switch cases, and limitations.
    - Upload the video as unlisted (no login required) and include its share link in your RSKD submission form.
-2. **Verify Private Repository Access (`SaicharanMaturu/TrackGuard-AI-2.0-Copy`):**
-   - Ensure RSKD Labs evaluators have read access to `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git` (branch `trackguard-2.0`) per your submission form.
+2. **Verify Repository Access (`SaicharanMaturu/TrackGuard-AI-2.0-Copy`):**
+   - Verified `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git` (default branch `trackguard-2.0`) is currently public (`visibility: public`), accessible without authentication for RSKD Labs cloning/review.
