@@ -26,7 +26,7 @@ Browser (:8081) ─▶ gateway (Nginx) ─┬─ /            ─▶ frontend (R
 - **Local Dev:** Python `3.12+`, Node `22+`, optional `ffmpeg` on `PATH`.
 
 ```bash
-git clone -b trackguard-2.0 https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git trackguard-ai-2.0
+git clone -b trackguard-2.0 https://github.com/SaicharanMaturu/TrackGuard-AI-2.0.git trackguard-ai-2.0
 cd trackguard-ai-2.0
 docker compose up --build -d
 ```

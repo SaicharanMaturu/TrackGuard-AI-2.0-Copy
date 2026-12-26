@@ -1,7 +1,7 @@
 # TrackGuard AI 2.0 — Final Submission Audit Report (RSKD Labs CV-2)
 
 **Workspace:** `D:\Documents\TrackGuard AI 2.0` (`branch: trackguard-2.0`)  
-**Remote (Untouched Pending Rename/Push Approval):** `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git` (`HEAD` remote `a8950c7`; local `trackguard-2.0` ahead with final hardening/docs commits)  
+**Remote:** `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0.git` (`public`, default branch `trackguard-2.0`)  
 **Protected Baseline:** `D:\Documents\Trackguard AI` (`TrackGuard 1.0`, untouched)  
 **Verification Labels:** **`[VERIFIED]`** (directly observed in files/tool runs), **`[NOT VERIFIED]`** (not run or requires manual candidate action), **`[FAILED]`** (failed check/claim corrected or open), **`[PROPOSED]`** (future improvement or awaits explicit user approval).
 
@@ -23,7 +23,7 @@
 | Technical Review & Walkthrough Scripts | **`[VERIFIED]`** | Created `docs/TECHNICAL_REVIEW_PREPARATION.md` and `docs/FINAL_VIDEO_CHECKLIST.md` grounded in verified code/tests. |
 | TrackGuard AI `1.0` Baseline (`D:\Documents\Trackguard AI`) | **`[VERIFIED]`** | Untouched throughout all phases. |
 | Walkthrough Video Recording & Upload (`5–8 min`) | **`[NOT VERIFIED]`** | Candidate manual screen + voice recording pending (`docs/FINAL_VIDEO_CHECKLIST.md`). |
-| GitHub Repo Rename & Push of Local Final Commits | **`[PROPOSED]`** | Remote `TrackGuard-AI-2.0-Copy` is `public` (`a8950c7`), target `TrackGuard-AI-2.0` returns `HTTP 404` (available). Awaiting explicit user approval before renaming remote / pushing final local commits on `trackguard-2.0`. |
+| GitHub Repository (`SaicharanMaturu/TrackGuard-AI-2.0`) | **`[VERIFIED]`** | Renamed from `TrackGuard-AI-2.0-Copy` to `TrackGuard-AI-2.0`; `visibility: public`, `default_branch: trackguard-2.0`, real commit history preserved. |
 
 ---
 
@@ -63,5 +63,4 @@
 
 ## 4. Proposed Next Steps Before Final Submission
 
-1. **`[PROPOSED]` GitHub Cleanups (Approve First):** Optionally rename `TrackGuard-AI-2.0-Copy` -> `TrackGuard-AI-2.0` (updating clone links in `README.md` and docs), keep `trackguard-2.0` default branch + `public` visibility, and push local `trackguard-2.0` commits (`git push origin trackguard-2.0`).
-2. **`[NOT VERIFIED]` Manual Screen + Voice Video Recording:** Record the 5–8 min walkthrough following [`docs/FINAL_VIDEO_CHECKLIST.md`](FINAL_VIDEO_CHECKLIST.md), upload unlisted, and paste the link alongside [`docs/scaling_answers.md`](scaling_answers.md) into the RSKD submission form.
+1. **`[NOT VERIFIED]` Manual Screen + Voice Video Recording:** Record the 5–8 min walkthrough following [`docs/FINAL_VIDEO_CHECKLIST.md`](FINAL_VIDEO_CHECKLIST.md), upload unlisted, and paste the link alongside [`docs/scaling_answers.md`](scaling_answers.md) into the RSKD submission form.

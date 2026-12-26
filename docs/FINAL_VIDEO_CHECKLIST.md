@@ -19,7 +19,7 @@
 # 1. Clean fresh clone + one-command startup (demo segment)
 mkdir D:\temp\demo_tg -Force | Out-Null
 cd D:\temp\demo_tg
-git clone -b trackguard-2.0 https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git trackguard-demo
+git clone -b trackguard-2.0 https://github.com/SaicharanMaturu/TrackGuard-AI-2.0.git trackguard-demo
 cd trackguard-demo
 docker compose up --build -d
 docker compose ps
