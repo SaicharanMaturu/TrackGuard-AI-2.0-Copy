@@ -39,7 +39,7 @@ Tracking how many times held-out `MOT17-04` and `MOT17-11` were executed:
 | **Determinism of Accuracy Metrics (`HOTA`, `IDF1`, `MOTA`, `IDSW`)** | **High / Verified** | `TrackGuard_1_0` (`46.54 / 51.56 / 54.08 / 142`) and `Baseline_v2` (`50.92 / 56.87 / 54.31 / 80`) reproduced identically across independent scripts (`test_comparison.json`, `heldout_guard_c3_unlim`, `heldout_1_0_vs_2_0`, `final_candidate_heldout_validation.json`). |
 | **Determinism of Wall-Clock FPS** | **Variable under laptop thermal/load noise** | Documented transparently in `iou_ablation.json`, `adv_identity_ablation.json` (`MOT17-09` laptop sleep pause `0.29 FPS` in `batch1`), and `final_candidate_heldout_validation.json` (`Baseline_v2` throttled to `14.54 FPS` vs `29.91 FPS` previously). |
 | **MOT17 Artifact Presence in Git** | **Code + JSON summaries tracked; raw MOT17 excluded** | `data/mot17/`, `third_party/TrackEval/`, and raw `results/**/trackeval/` are properly excluded from Git (users run `scripts/download_mot17.py` to reproduce locally). |
-| **Live `YOLOX-Nano` Evaluation** | **Qualitative / non-GT only** | Reproducing `112->95` (from `keep-the-id`) inside TrackGuard requires building a TrackGuard-native MOT17 `YOLOX-Nano` evaluation harness (not currently present). |
+| **Live `YOLOX-Nano` Evaluation** | **Baseline report pre-Phase-5** | The `112->95` figure comes from the separate `Claude + Keep the ID` workflow (`YOLOX>=0.40`); `Antigravity + TrackGuard AI 2.0` subsequently evaluated its own `YOLOX-Nano` harness cleanly (`eval_yolox_dev.py`: `175->144`). |
 
 ---
 

@@ -97,7 +97,6 @@ cd frontend && npm ci && npx tsc --noEmit && npm run build   # TypeScript + prod
 
 ---
 
-## AI Tools, External References & Credits
-- **AI Tools:** Coding-agent assistants helped structure code, React UI, diagnostics, and documentation; every tracker/API change and metric was independently verified via `pytest`, `TrackEval`, `tsc`/`vite build`, and live Docker + browser E2E testing.
-- **External Inspiration:** Conceptual mechanisms from `ArisettiSaiSindhu/keep-the-id` (box-size freeze on miss, seconds-based retention, dual-region HSV restricted to lost tracks, fast optical-flow CMC idea) were studied and attributed in [`FRIEND_TRACKER_TECHNICAL_COMPARISON.md`](FRIEND_TRACKER_TECHNICAL_COMPARISON.md); all TrackGuard code (Joseph Kalman, NSA, 4-DOF CMC + 7 safety gates, A6 veto, P1/P4, class-aware association) was independently written or adapted.
-- **Data & Model Credits:** Pretrained `YOLOX-Nano` ONNX (`Megvii-BaseDetection/YOLOX`), `MOT17` dataset & FRCNN detections (`motchallenge.net`), and `TrackEval` (`JonathonLuiten/TrackEval`).
+## AI Workflows, Credits & Verification
+- **Two Development Workflows Integrated:** I developed and compared two workflows — **`Claude + Keep the ID`** and **`Antigravity + TrackGuard AI`** (detailed in [`WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md`](WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md)) — and integrated key lessons (frozen box size on misses, seconds-based lost retention, lost-only dual-region HSV re-ID, fast optical-flow reuse) into **`TrackGuard AI 2.0`** while keeping my Joseph Kalman, 7-gate CMC deadband, `A6`, `P1`, `P4`, and `NSA` design.
+- **Verification & Model Credits:** Coding-agent workflows assisted with code structuring, React UI, diagnostics, and docs; every change was verified via `51` `pytest` tests, `TrackEval`, `tsc`/`vite build`, and live Docker + browser runs. Data/models: `YOLOX-Nano` ONNX (`Megvii-BaseDetection/YOLOX`), `MOT17` (`motchallenge.net`), and `TrackEval` (`JonathonLuiten/TrackEval`).

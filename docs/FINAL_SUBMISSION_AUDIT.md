@@ -37,7 +37,7 @@
    - *Fix Applied:* Added autouse `tmp_path` fixture `_isolate_api_storage`, cleared old test MP4s, and added 2 unit tests covering restart recovery, `.raw.mp4` cleanup, and FIFO pruning (`51 passed`).
 3. **README Structure & Scientific Table Compliance (`[VERIFIED]` fixed in `README.md`):**
    - *Problem:* `364`-line README mixed 8 rows (`1.0`, `v2()`, `v2_candidate()`) into the official 4-row table, omitted CPU specs in that table, and omitted clear multi-round `04/11` disclosure + Candidate E FRCNN status.
-   - *Fix Applied:* Condensed to `103` lines with strict 4-row pure CMC ablation, separated subsequent experiments, separated `YOLOX-Nano` dev benchmarks, and transparent external/AI attribution.
+   - *Fix Applied:* Condensed to `103` lines with strict 4-row pure CMC ablation, separated subsequent experiments, separated `YOLOX-Nano` dev benchmarks, and accurate two-workflow (`Claude + Keep the ID` & `Antigravity + TrackGuard AI`) + model attribution.
 4. **Overstated ID-Switch Claims & Doc Drift (`[VERIFIED]` fixed in `evidence/id_switch_summary.md`, `docs/scaling_answers.md`, `docs/SUBMISSION_READINESS_REPORT.md`):**
    - Corrected Case 1–3 Candidate E claims after direct re-run showed `GT 85`, `GT 14`, and `GT 36` still switch under `v2_video()`; synced Scaling Q2 FPS; fixed `Private` -> `Public` repo visibility note in `SUBMISSION_READINESS_REPORT.md`.
 

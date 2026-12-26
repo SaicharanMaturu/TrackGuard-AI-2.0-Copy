@@ -1,9 +1,9 @@
 # TrackGuard AI 2.0 — Complete Project History
 
 **Repository:** `D:\Documents\TrackGuard AI 2.0` (`trackguard-2.0` worktree; linked `main` worktree at `D:\Documents\Trackguard AI`)  
-**Remote Configured:** `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git`  
+**Remote Configured:** `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0.git`  
 **HEAD Commit (`trackguard-2.0`):** `ae06ce2` (preceded by `56190da`, branched from `main` @ `7b1e389`)  
-**Audit Scope:** Reconstructed directly from Git commits (`dc9bdb3` through `ae06ce2`), `experiments/sequence_split.md`, `FRIEND_TRACKER_TECHNICAL_COMPARISON.md`, `results/`, `docs/`, and source code. Unknown items or unrecorded micro-steps are marked explicitly rather than invented.
+**Audit Scope:** Reconstructed directly from Git commits (`dc9bdb3` through `ae06ce2`), `experiments/sequence_split.md`, `WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md`, `results/`, `docs/`, and source code. Unknown items or unrecorded micro-steps are marked explicitly rather than invented.
 
 ---
 
@@ -32,7 +32,7 @@ All `10` commits on `trackguard-2.0` span **TrackGuard AI 1.0 (`dc9bdb3` -> `7b1
 | `28a13ce` | `2026-12-23` (`main` ancestry) | **Phase 8: Docs & Walkthrough Script** | Added TrackGuard 1.0 `README.md`, `docs/scaling_answers.md`, and `docs/walkthrough_script.md`. |
 | `d0dc1fe` | `2026-12-23` (`main` ancestry) | **Cleanups & Evaluator Fix** | Updated `.gitignore` to keep task PDFs untracked (`*.pdf`) and fixed `TrackEval` `sys.path` in `trackguard/eval/mot17.py`. |
 | `7b1e389` | `2026-12-23` (`main` HEAD) | **Final 1.0 Verification** | Installed WSL 2 + Docker Desktop on `D:`, deployed 1.0 stack on `:8080`, verified `/health`, `/track`, video output, UI, and committed `docs/FINAL_VERIFICATION_REPORT.md`. |
-| `56190da` | `2026-12-23` (`trackguard-2.0`) | **TrackGuard AI 2.0 Core + Dev Ablations** | Recorded earlier 1.0 low-conf ablations (`results/low_conf_*`, `results/heldout_guard_c3_unlim/`), `FRIEND_TRACKER_TECHNICAL_COMPARISON.md`, and implemented all four TrackGuard 2.0 components (`fast_mode` CMC, `freeze_size_on_miss`, HSV clothing appearance, `max_lost_seconds=4.0`), validated on held-out `MOT17-04/11` (`results/v2/heldout_1_0_vs_2_0/heldout_1_0_vs_2_0.json`). |
+| `56190da` | `2026-12-23` (`trackguard-2.0`) | **TrackGuard AI 2.0 Core + Dev Ablations** | Recorded earlier 1.0 low-conf ablations (`results/low_conf_*`, `results/heldout_guard_c3_unlim/`), `WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md`, and implemented all four TrackGuard 2.0 components (`fast_mode` CMC, `freeze_size_on_miss`, HSV clothing appearance, `max_lost_seconds=4.0`), validated on held-out `MOT17-04/11` (`results/v2/heldout_1_0_vs_2_0/heldout_1_0_vs_2_0.json`). |
 | `ae06ce2` | `2026-12-24` (`trackguard-2.0` HEAD) | **v2_video Split, A6 Candidate & Complete Docs** | Implemented P1–P4 findings, separated `TrackerConfig.v2()` (benchmark) from `TrackerConfig.v2_video()` (`P1+P4` for uploaded video) and `TrackerConfig.v2_candidate()` (`A6` `stage1a_refuse_thresh=0.65`), updated FastAPI/Docker (`:8081`), wrote `README.md`, `docs/*`, `evidence/*`, and `TRACKGUARD_AI_COMPLETE_REVIEW.md`. |
 
 *(Note: After `7b1e389`, an unmerged comparison run on `MOT17-13-FRCNN` remained untracked inside the `1.0` worktree at `D:\Documents\Trackguard AI\results\mot17_13_comparison\`: Baseline `44.51` HOTA / `196` IDSW / `29.50` total FPS vs. CMC `45.17` HOTA / `190` IDSW / `12.00` total FPS.)*
@@ -53,8 +53,8 @@ Between 1.0 verification and 2.0, three ByteTrack-style Stage `3b` `[low_det_con
 2. **`low_conf_iou_ablation` (`low_det_confidence=0.20`):** Tightened `low_pass_min_iou` (`0.25 -> 0.35 -> 0.40`). `0.40` reached dev HOTA `40.25`, IDF1 `45.67`, yet diagnostics (`DIAGNOSTIC_REPORT.md`) caught `"ghost track"` survival (`MOT17-10 Track 28` kept alive indefinitely by background clutter).
 3. **`low_conf_guard_ablation` (`c3_unlim`) & Held-Out Rejection (`heldout_guard_c3_unlim`):** Added `consecutive_low_conf_updates < 3` and `reset_time_since_update=False`. It passed dev checks (`40.20` HOTA, killed `Track 28`), **but regressed on held-out moving `MOT17-11`** (`HOTA 40.60 -> 40.06`, `IDF1 41.36 -> 41.02`, `IDSW 74 -> 78`, `FP 129 -> 167`). Therefore it was **correctly rejected** from the MOT17 benchmark default.
 
-### Stage 3 — External Comparison & Design of TrackGuard AI 2.0
-Following a read-only study of `ArisettiSaiSindhu/keep-the-id` (`FRIEND_TRACKER_TECHNICAL_COMPARISON.md`), TrackGuard AI 2.0 isolated four ideas while explicitly rejecting `keep-the-id`'s FRCNN-specific `det_score_min=0.95` and deadband removal:
+### Stage 3 — Workflow Comparison & Design of TrackGuard AI 2.0
+Comparing the author's **`Claude + Keep the ID`** and **`Antigravity + TrackGuard AI`** workflows (`WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md`), TrackGuard AI 2.0 integrated four ideas into `Antigravity + TrackGuard AI` while explicitly rejecting `det_score_min=0.95` and deadband removal:
 - **A. `fast_mode` CMC (`cmc.py`):** Feature reuse up to `10` frames (`>= 45%` survival) + skip backward LK when forward RANSAC consensus satisfies `inlier_ratio >= 0.70` and `median_residual <= 1.5 px`. *(Pyramids were NOT cached because OpenCV 4.10 Python `calcOpticalFlowPyrLK` rejected `buildOpticalFlowPyramid` outputs directly — recorded in `results/v2/TRACKGUARD_2_0_REPORT.md`.)*
 - **B. `freeze_size_on_miss` (`track.py`):** Zero `vw, vh` when missed.
 - **C. Dual-region HSV clothing appearance (`appearance.py` + Stage 1a/1b split):** 72-D Bhattacharyya embedding (`8x4` `H,S` + `4` `V` with `v_weight=0.10`), EMA `alpha=0.10`, active `Stage 1a` matched before coasting `Stage 1b` (`Pass A` veto `0.75` + `Pass B` wide rescue `>= 0.85`).

@@ -8,14 +8,14 @@
 ## 1. Executive Context & Repository Identity
 
 - **Project:** TrackGuard AI 2.0 (*Motion-Aware Multi-Object Tracking and Identity Preservation System*) — RSKD Labs CV-2 Take-Home Assessment (*"Keep the ID: tracking from a moving camera"*).
-- **Local Workspace:** `D:\Documents\TrackGuard AI 2.0` (branch `trackguard-2.0` @ `ae06ce2`, synced with private remote `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0-Copy.git`). Separate preserved 1.0 baseline lives on `main` @ `7b1e389` in `D:\Documents\Trackguard AI`.
+- **Local Workspace:** `D:\Documents\TrackGuard AI 2.0` (historical audit snapshot anchored on branch `trackguard-2.0` @ `ae06ce2`; public remote is `https://github.com/SaicharanMaturu/TrackGuard-AI-2.0.git` with default branch `trackguard-2.0`). Separate preserved 1.0 baseline lives on `main` @ `7b1e389` in `D:\Documents\Trackguard AI`.
 - **Execution Constraint:** 100% **CPU-only** (no PyTorch or CUDA in runtime Docker; `onnxruntime`, `opencv-python-headless`, `scipy`, `numpy`, `fastapi`, React+TS).
 - **Verification State:** `pytest -v` = **`34 passed, 1 warning in 24.59s`** (re-verified during this audit). All source files, JSON results, and documentation inside `docs/research_audit/` form a complete self-contained picture.
 
 ### Accompanying Audit Documents (`docs/research_audit/`)
 1. [TRACKGUARD_COMPLETE_PROJECT_HISTORY.md](TRACKGUARD_COMPLETE_PROJECT_HISTORY.md) — Git commits `dc9bdb3` through `ae06ce2`, algorithm evolution, rejected ideas, bug fixes.
 2. [TRACKGUARD_CURRENT_ARCHITECTURE.md](TRACKGUARD_CURRENT_ARCHITECTURE.md) — Exact modules, math, state machines, config presets, FastAPI/React/Docker stack.
-3. [TRACKGUARD_EXPERIMENT_HISTORY_AND_RESULTS.md](TRACKGUARD_EXPERIMENT_HISTORY_AND_RESULTS.md) — Complete separated tables (MOT17-FRCNN benchmark, Dev ablations, Non-GT YOLOX video runs) + explicit separation from `keep-the-id` external numbers.
+3. [TRACKGUARD_EXPERIMENT_HISTORY_AND_RESULTS.md](TRACKGUARD_EXPERIMENT_HISTORY_AND_RESULTS.md) — Complete separated tables (MOT17-FRCNN benchmark, Dev ablations, Non-GT YOLOX video runs) + explicit separation from `Claude + Keep the ID` workflow numbers.
 4. [TRACKGUARD_ID_SWITCH_FAILURE_ANALYSIS.md](TRACKGUARD_ID_SWITCH_FAILURE_ANALYSIS.md) — Verified case studies (`MOT17-04 GT 85`, `MOT17-11 GT 14`, `MOT17-05 GT 36`) and `188`-switch root-cause distribution.
 5. [TRACKGUARD_SCIENTIFIC_INTEGRITY_AUDIT.md](TRACKGUARD_SCIENTIFIC_INTEGRITY_AUDIT.md) — Split timeline, 4-round held-out exposure critique, reproducibility, and future evaluation protocol.
 6. [TRACKGUARD_RESEARCH_IMPROVEMENT_OPPORTUNITIES.md](TRACKGUARD_RESEARCH_IMPROVEMENT_OPPORTUNITIES.md) — Deep MOT critique, verified literature citations, and 3-tier prioritized engineering/research roadmap.
@@ -43,7 +43,7 @@
 - **MOT17 Development (`MOT17-05 + 09 + 10`, `2,016` frames, `216` GT IDs):**
   - `Orig_2_0` (`44.72` HOTA, `53.14` IDF1, `182` IDSW) vs `A5 (0.60)` (`46.14 / 54.89 / 170`) vs **`A6 (0.65)` (`46.63 / 55.57 / 173`)**.
   - Rejected: `P2` (`44.22` HOTA, `-1.61` IDF1), `B1/B2` (`44.38` HOTA), `D1–D3` velocity damping (hurt 14 FPS `MOT17-05`), `E1` EMA gating (`44.72`, `190` IDSW), `A1` soft app (`44.71` HOTA, `52.91` IDF1), 1.0 `guard_c3_unlim` (regressed on held-out `MOT17-11`).
-- **Critical Warning on Conflated Claims:** Numbers such as *Video 13 IDSW 63->41*, *Video 02 IDSW 16->17*, *Video 11 IDSW 12->9*, *Video 04 IDSW 26->28*, and *Product detector IDSW 112->95* belong to external reference repository `ArisettiSaiSindhu/keep-the-id` (`det_score_min=0.95` on MOT17; `0.40` on YOLOX) — **NOT** TrackGuard AI!
+- **Critical Warning on Separated Workflow Metrics:** Numbers such as *Video 13 IDSW 63->41*, *Video 02 IDSW 16->17*, *Video 11 IDSW 12->9*, *Video 04 IDSW 26->28*, and *Product detector IDSW 112->95* belong to the **`Claude + Keep the ID`** workflow (`det_score_min=0.95` on MOT17; `0.40` on YOLOX) — **NOT** `Antigravity + TrackGuard AI`!
 
 ---
 

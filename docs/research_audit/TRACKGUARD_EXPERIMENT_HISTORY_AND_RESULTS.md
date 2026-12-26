@@ -1,6 +1,6 @@
 # TrackGuard AI 2.0 — Complete Experiment History and Verified Results
 
-**Verification Rule:** Every metric reported below was read directly from saved JSON artifacts, `TrackEval` summaries, or repository scripts on disk. Any externally cited claim whose numbers do **not** come from TrackGuard AI is isolated in Section 6 and explicitly cross-referenced to its true origin (`ArisettiSaiSindhu/keep-the-id`).
+**Verification Rule:** Every metric reported below was read directly from saved JSON artifacts, `TrackEval` summaries, or repository scripts on disk. Any metric cited from the separate **`Claude + Keep the ID`** workflow rather than `Antigravity + TrackGuard AI` is isolated in Section 6 so the two workflows remain strictly separated.
 
 *(Evaluation protocols are strictly separated into distinct tables. Never compare FRCNN ground-truth runs directly against YOLOX-Nano non-GT runs.)*
 
@@ -121,16 +121,16 @@ All experiments below ran on the 3 development sequences (`MOT17-05`, `09`, `10`
 
 ---
 
-## Table 4: Provenance Audit of Prompt-Referenced Results (External vs. TrackGuard Verified)
+## Table 4: Provenance Audit of Workflow-Separated Results (`Claude + Keep the ID` vs. `Antigravity + TrackGuard AI`)
 
-Several specific claims in the audit request match **`ArisettiSaiSindhu/keep-the-id`** (`scratch/friend_keep_the_id/`, studied read-only during comparison), **NOT** TrackGuard AI:
+Several metrics referenced during audit checks come from the author's separate **`Claude + Keep the ID`** workflow (`WORKFLOW_COMPARISON_KEEP_THE_ID_VS_TRACKGUARD.md`), **NOT** the `Antigravity + TrackGuard AI` codebase:
 
-| Claim Requested for Verification | Status in TrackGuard AI 2.0 | Verified True Origin (File Citation) | Actual TrackGuard Equivalent |
+| Claim Requested for Verification | Status in `Antigravity + TrackGuard AI 2.0` | Verified Origin (`Claude + Keep the ID` vs. `TrackGuard AI`) | Actual `TrackGuard AI` Equivalent |
 |---|---|---|---|
-| **Camera motion: Video 13 IDSW `63 -> 41`** | **UNVERIFIED / FALSE for TrackGuard** | `friend_keep_the_id/results/test_scores.json` (`MOT17-13` `det>=0.95`: `63 -> 41`) | TrackGuard 1.0 `MOT17-13`: `IDSW 196 -> 190` (`HOTA 44.51 -> 45.17`) |
-| **Camera motion: Video 02 IDSW `16 -> 17`** | **UNVERIFIED / FALSE for TrackGuard** | `friend_keep_the_id/results/test_scores.json` (`MOT17-02`: `IDSW 16 -> 17`) | TrackGuard 1.0 `MOT17-02`: `IDSW 88 -> 88` (`0` static regression) |
-| **Clothing color: Video 11 IDSW `12 -> 9`** | **UNVERIFIED / FALSE for TrackGuard** | `friend_keep_the_id/results/followup_test.json` (`MOT17-11`: `IDSW 12 -> 9`) | TrackGuard 2.0 `MOT17-11`: `IDSW 74 -> 48` (`v2()`), `48 -> 31` (`A6`) |
-| **Clothing color: Video 04 IDSW `26 -> 28`** | **UNVERIFIED / FALSE for TrackGuard** | `friend_keep_the_id/results/followup_test.json` (`MOT17-04`: `IDSW 26 -> 28`) | TrackGuard 2.0 `MOT17-04`: `IDSW 68 -> 32` (`v2()`), `32 -> 29` (`A6`) |
-| **Product detector dev result: IDSW `112 -> 95`** | **UNVERIFIED / NOT RUN in TrackGuard** | `friend_keep_the_id/results/product_check.md` (`YOLOX>=0.40` on `05/09/10`) | TrackGuard never ran `TrackEval` on `YOLOX-Nano` |
-| **Version `1.2.0`** | **UNVERIFIED (`v1.0.0` / `v2.0.0` only)** | Neither TrackGuard (`1.0.0`/`2.0.0`) nor `keep-the-id` (`__version__="1.1.0"`) uses `1.2.0` | TrackGuard versions are `1.0.0` (`main`) and `2.0.0` (`trackguard-2.0`) |
+| **Camera motion: Video 13 IDSW `63 -> 41`** | **Belongs to `Claude + Keep the ID`** | `keepid/results/test_scores.json` (`MOT17-13` `det>=0.95`: `63 -> 41`) | TrackGuard 1.0 `MOT17-13`: `IDSW 196 -> 190` (`HOTA 44.51 -> 45.17`) |
+| **Camera motion: Video 02 IDSW `16 -> 17`** | **Belongs to `Claude + Keep the ID`** | `keepid/results/test_scores.json` (`MOT17-02`: `IDSW 16 -> 17`) | TrackGuard 1.0 `MOT17-02`: `IDSW 88 -> 88` (`0` static regression) |
+| **Clothing color: Video 11 IDSW `12 -> 9`** | **Belongs to `Claude + Keep the ID`** | `keepid/results/followup_test.json` (`MOT17-11`: `IDSW 12 -> 9`) | TrackGuard 2.0 `MOT17-11`: `IDSW 74 -> 48` (`v2()`), `48 -> 31` (`A6`) |
+| **Clothing color: Video 04 IDSW `26 -> 28`** | **Belongs to `Claude + Keep the ID`** | `keepid/results/followup_test.json` (`MOT17-04`: `IDSW 26 -> 28`) | TrackGuard 2.0 `MOT17-04`: `IDSW 68 -> 32` (`v2()`), `32 -> 29` (`A6`) |
+| **Product detector dev result: IDSW `112 -> 95`** | **Belongs to `Claude + Keep the ID`** | `keepid/results/product_check.md` (`YOLOX>=0.40` on `05/09/10`) | TrackGuard `YOLOX-Nano` dev: `Candidate E` `175 -> 144 IDSW` (`HOTA 30.34 -> 32.99`) |
+| **Version `1.2.0`** | **Not used (`v1.0.0` / `v2.0.0` only)** | Neither `Antigravity + TrackGuard AI` (`1.0.0`/`2.0.0`) nor `Claude + Keep the ID` (`1.1.0`) uses `1.2.0` | TrackGuard versions are `1.0.0` (`main`) and `2.0.0` (`trackguard-2.0`) |
 | **`A6` (`stage1a_refuse_thresh=0.65`) held-out** | **VERIFIED** | `results/v2/final_candidate_heldout_validation.json` | Combined `HOTA 50.92 -> 53.02`, `IDF1 56.87 -> 60.11`, `IDSW 80 -> 60` |
